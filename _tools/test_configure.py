@@ -66,6 +66,55 @@ def run(root, *args, tool="configure.py", env=None):
     return r.returncode, r.stdout + r.stderr
 
 
+GAMMA = os.environ.get("GAMMA_INSTALL", r"D:\GAMMA")
+GAMMA_7ZIP = (".Grok's Modpack Installer", "resources", "7zip")
+
+
+def seven_zip_folder():
+    """A folder with 7z.exe and 7z.dll to copy into a scratch GAMMA folder: GAMMA's own
+    installer's, else 7-Zip's in Program Files; None when neither is here."""
+    for p in [os.path.join(GAMMA, *GAMMA_7ZIP)] + [
+            os.path.join(os.environ.get(v, ""), "7-Zip")
+            for v in ("ProgramFiles", "ProgramFiles(x86)")]:
+        if all(os.path.isfile(os.path.join(p, f)) for f in ("7z.exe", "7z.dll")):
+            return p
+    return None
+
+
+def with_gamma_7zip(root):
+    """7-Zip where GAMMA's installer keeps it, under the scratch GAMMA folder `root`. False
+    when there is no 7-Zip here to copy."""
+    src = seven_zip_folder()
+    if not src:
+        return False
+    to = os.path.join(root, *GAMMA_7ZIP)
+    os.makedirs(to, exist_ok=True)
+    for f in ("7z.exe", "7z.dll"):
+        shutil.copy2(os.path.join(src, f), to)
+    return True
+
+
+def no_py7zr_env(root):
+    """The environment for a tool run in `root` with no py7zr (a module on PYTHONPATH that
+    refuses to import) and no 7-Zip in Program Files or on PATH. A copy under `root` where
+    GAMMA's installer keeps one is still found."""
+    env = dict(os.environ)
+    block = os.path.join(root, "_no_py7zr")
+    os.makedirs(block, exist_ok=True)
+    io.open(os.path.join(block, "py7zr.py"), "w").write(
+        "raise ImportError('no py7zr in this test')\n")
+    env["PYTHONPATH"] = block
+    nowhere = os.path.join(root, "_no_program_files")
+    os.makedirs(nowhere, exist_ok=True)
+    for k in list(env):
+        if k.upper() in ("PROGRAMFILES", "PROGRAMFILES(X86)"):
+            env[k] = nowhere
+        elif k.upper() == "PATH":
+            env[k] = os.pathsep.join(p for p in env[k].split(os.pathsep)
+                                     if p and not shutil.which("7z", path=p))
+    return env
+
+
 def config(root):
     p = os.path.join(root, "_tools", "seasons_config.py")
     return io.open(p, encoding="utf-8").read() if os.path.isfile(p) else None

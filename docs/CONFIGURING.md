@@ -435,7 +435,7 @@ LAYOUT = {
 | Field | Meaning |
 |---|---|
 | *key* | The installed mod folder whose contents are replaced. |
-| `archive` | Filename in `downloads/`. A `.7z` needs the py7zr package, a `.rar` the rarfile package plus WinRAR or 7-Zip; the setup offers to install either package. |
+| `archive` | Filename in `downloads/`. A `.7z` opens with the 7-Zip GAMMA's installer ships, or else the py7zr package; a `.rar` needs the rarfile package plus WinRAR or 7-Zip. The setup offers to install either package. |
 | `options` | Season → folder names inside the archive, applied in order (later ones win). |
 
 Gigabytes are copied on a season change, so use `TOGGLE_MODS` wherever a mod can be
@@ -842,9 +842,9 @@ same rules as a save, and a preset that would break the config is refused whole.
 
 Four calendars come with the tool: Polesia, Meteorological, Two seasons and Southern
 hemisphere. The GAMMA example holds the seasonal mods, events, texture sets and sound
-source these tools were made on; its texture sets need `py7zr`, and a mod you have renamed
-is left out. A preset of the same name as one that comes with the tool can't be saved over
-it.
+source these tools were made on; its texture sets come from `.7z` archives, and a mod you
+have renamed is left out. A preset of the same name as one that comes with the tool can't
+be saved over it.
 
 ---
 
@@ -891,8 +891,9 @@ py _tools\configure.py lut --off                # every season does
 A LUT is named by its option folder, or its archive or mod, without a leading `LUT - `.
 Only a pack's `textures\shaders\lut_atlas.dds` is read, and it has to hold one LUT: a
 4096 × 64 atlas, uncompressed, 8 bits a color, as Kumo's and Forester's are. A `.7z`
-needs py7zr, and a `.rar` rarfile with WinRAR or 7-Zip; without them, the list says how
-many archives it couldn't look in, and what to install.
+opens with the 7-Zip GAMMA's installer ships, or else py7zr, and a `.rar` needs rarfile
+with WinRAR or 7-Zip; without them, the list says how many archives it couldn't look in,
+and what to install.
 
 At launch `play.bat` builds a mod called `Seasonal LUT` from the table, and builds it
 again whenever an entry, a pack or the game's LUT changes:

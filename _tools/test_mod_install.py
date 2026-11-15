@@ -85,6 +85,30 @@ def refused(fn, *args, **kw):
     raise AssertionError("%s did not refuse" % fn.__name__)
 
 
+# 7-Zip as GAMMA's installer ships it, else from Program Files; None skips the cases that
+# open a .7z with it
+SEVEN = next((p for p in [os.path.join(GAMMA, *mi.season.GAMMA_7Z)] + [
+    os.path.join(os.environ.get(v, ""), "7-Zip", "7z.exe")
+    for v in ("ProgramFiles", "ProgramFiles(x86)")] if os.path.isfile(p)), None)
+
+
+@contextlib.contextmanager
+def no_py7zr(seven):
+    """py7zr as if it were not installed, and `seven` as the 7z.exe find_7z finds: None for
+    none."""
+    saved, found = sys.modules.get("py7zr"), mi.season.find_7z
+    sys.modules["py7zr"] = None
+    mi.season.find_7z = lambda: seven
+    try:
+        yield
+    finally:
+        mi.season.find_7z = found
+        if saved is None:
+            del sys.modules["py7zr"]
+        else:
+            sys.modules["py7zr"] = saved
+
+
 TOP = "Rusty Leaves 2.1"
 PARTS = {
     "Leaves": [("folder", r"gamedata\textures\leaves", r"gamedata\textures\leaves")],
@@ -933,18 +957,11 @@ def t_an_archive_that_cant_be_read_is_said():
         said.append(refused(mi.Package, os.path.join(d, "Winter.txt")))
         assert said[-1] == "Winter.txt isn't a .7z, .zip or .rar.", said
         real = make(os.path.join(d, "Winter Real.7z"), {"gamedata/a.dds": b"a"})
-        saved = sys.modules.get("py7zr")
-        sys.modules["py7zr"] = None                # as if it were not installed
-        try:
+        with no_py7zr(seven=None):
             said.append(refused(mi.Package, real))
-        finally:
-            if saved is None:
-                del sys.modules["py7zr"]
-            else:
-                sys.modules["py7zr"] = saved
         assert said[-1].startswith("Opening a .7z needs py7zr") and "-m pip install py7zr" \
             in said[-1], said
-    return "not an archive, gone, the wrong kind, and py7zr missing"
+    return "not an archive, gone, the wrong kind, and py7zr and 7-Zip missing"
 
 
 @case
@@ -953,29 +970,29 @@ def t_what_an_archive_lacks_is_named():
     # 7-Zip it can only name, since pip can't install them
     with tempfile.TemporaryDirectory() as d:
         real = make(os.path.join(d, "Winter Real.7z"), {"gamedata/a.dds": b"a"})
-        saved = sys.modules.get("py7zr")
-        sys.modules["py7zr"] = None                # as if it were not installed
-        try:
-            mi.Package(real)
-            raise AssertionError("a .7z was read without py7zr")
-        except mi.MissingPackage as e:
-            assert e.package == "py7zr", e.package
-        finally:
-            if saved is None:
-                del sys.modules["py7zr"]
-            else:
-                sys.modules["py7zr"] = saved
-    spec, tool = mi.importlib.util.find_spec, mi.unrar_found
+        with no_py7zr(seven=None):
+            try:
+                mi.Package(real)
+                raise AssertionError("a .7z was read without py7zr or 7-Zip")
+            except mi.MissingPackage as e:
+                assert e.package == "py7zr", e.package
+    spec, tool, seven = mi.importlib.util.find_spec, mi.unrar_found, mi.season.find_7z
     try:
         mi.importlib.util.find_spec = lambda name: None
         mi.unrar_found = lambda: False
+        mi.season.find_7z = lambda: None
         got = [mi.lacks("a.7z"), mi.lacks("b.RAR"), mi.lacks("c.zip")]
         assert got == [("py7zr", False), ("rarfile", True), (None, False)], got
+        # pip couldn't install py7zr on Python 3.15 at its release; 7-Zip opens a .7z
+        mi.season.find_7z = lambda: r"D:\GAMMA\.Grok's Modpack Installer\resources\7zip\7z.exe"
+        got = [mi.lacks("a.7z"), mi.lacks("b.RAR")]
+        assert got == [(None, False), ("rarfile", True)], got
         mi.importlib.util.find_spec = lambda name: object()
         mi.unrar_found = lambda: True
+        mi.season.find_7z = lambda: None
         assert mi.lacks("a.7z") == mi.lacks("b.rar") == (None, False)
     finally:
-        mi.importlib.util.find_spec, mi.unrar_found = spec, tool
+        mi.importlib.util.find_spec, mi.unrar_found, mi.season.find_7z = spec, tool, seven
     # rarfile is pointed at the tool that is there, as what it is
     import types
 
@@ -999,6 +1016,176 @@ def t_what_an_archive_lacks_is_named():
     finally:
         mi.season._find_unrar = found
     return "py7zr named for a .7z, rarfile and the tool for a .rar; 7-Zip set up as 7-Zip"
+
+
+def no_7z_temp(d):
+    """The folders 7-Zip unpacked into, left anywhere under `d`."""
+    return [os.path.join(r, n) for r, ns, __ in os.walk(d) for n in ns
+            if n.startswith(".sotz-7z-")]
+
+
+@case
+def t_without_py7zr_7zip_installs_what_py7zr_does():
+    """pip couldn't install py7zr on Python 3.15 at its release: its compiled parts weren't
+    built for it. GAMMA's installer ships 7-Zip, and a .7z installs through that file for
+    file as through py7zr, its installer read too, with progress from the install's thread
+    up to the whole total."""
+    if not SEVEN:
+        return "no 7-Zip here - skipped"
+    with tempfile.TemporaryDirectory() as d, ticking():
+        mods = mods_in(d)
+        archive = rusty(os.path.join(d, "Rusty Leaves 2.1.7z"))
+        by_py7zr = mi.install(mi.Package(archive), "By py7zr", mods=mods)
+        calls = []
+        with no_py7zr(SEVEN):
+            pkg = mi.Package(archive)
+            assert pkg.problem is None and pkg.version == "2.1" and pkg.fomod, pkg.problem
+            out = mi.install(pkg, "By 7-Zip", mods=mods, progress=lambda done, total: calls.append(
+                (threading.get_ident(), done, total)))
+        assert on_disk(out) == on_disk(by_py7zr) == sorted(TEXTURES + ["meta.ini"]), on_disk(out)
+        for rel in TEXTURES:
+            p = rel.split("/")
+            assert open(os.path.join(out, *p), "rb").read() == open(
+                os.path.join(by_py7zr, *p), "rb").read() == body(rel, 300), rel
+        size = pkg.size()
+        assert calls and calls[0][1:] == (0, size) and calls[-1][1:] == (size, size), calls
+        assert [c[1] for c in calls] == sorted(c[1] for c in calls), calls
+        assert {c[0] for c in calls} == {threading.get_ident()}, calls
+        assert sorted(os.listdir(mods)) == ["By 7-Zip", "By py7zr"], os.listdir(mods)
+        # an archive 7-Zip made from folders, which lists each folder too
+        src = os.path.join(d, "src")
+        for rel in ("Snow Ground/gamedata/textures/terrain/t.dds",
+                    "Snow Ground/gamedata/configs/empty.ltx"):
+            p = os.path.join(src, *rel.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "wb").write(body(rel, 0 if rel.endswith(".ltx") else 400))
+        folders = os.path.join(d, "Snow Ground.7z")
+        subprocess.run([SEVEN, "a", "-bso0", "-bsp0", folders, "Snow Ground"], cwd=src,
+                       check=True, stdin=subprocess.DEVNULL)
+        with no_py7zr(SEVEN):
+            out = mi.install(mi.Package(folders), "Snow Ground", mods=mods)
+        assert on_disk(out) == ["gamedata/configs/empty.ltx", "gamedata/textures/terrain/t.dds",
+                                "meta.ini"], on_disk(out)
+        assert not no_7z_temp(d), no_7z_temp(d)
+    return "the FOMOD read, %d files the same as py7zr's, progress 0 to %d; 7-Zip's own " \
+        ".7z with its folders" % (len(TEXTURES), size)
+
+
+@case
+def t_7zip_unpacks_to_two_places_to_memory_and_names_that_differ_in_case():
+    """An installer can put a file in two places, and reads its own files into memory. Two
+    members whose names differ only in case are one file to Windows: each still comes out
+    as its own."""
+    if not SEVEN:
+        return "no 7-Zip here - skipped"
+    with tempfile.TemporaryDirectory() as d:
+        archive = make(os.path.join(d, "Odd Names.7z"), {
+            "O/gamedata/twice.dds": body("twice", 5000),
+            "O/gamedata/Été é.ltx": body("ete", 70),
+            "O/gamedata/a.dds": body("lower", 90),
+            "O/Gamedata/A.dds": body("upper", 90),
+            "O/fomod/info.xml": b"<fomod/>"})
+        out = os.path.join(d, "out")
+        want = {"one/twice.dds": body("twice", 5000), "two/twice.dds": body("twice", 5000),
+                "Été é.ltx": body("ete", 70), "lower.dds": body("lower", 90),
+                "upper.dds": body("upper", 90)}
+        counted = []
+        with no_py7zr(SEVEN):
+            kept = mi.unpack(archive, {
+                "O/gamedata/twice.dds": [os.path.join(out, "one", "twice.dds"),
+                                         os.path.join(out, "two", "twice.dds")],
+                "O/gamedata/Été é.ltx": [os.path.join(out, "Été é.ltx")],
+                "O/gamedata/a.dds": [os.path.join(out, "lower.dds")],
+                "O/Gamedata/A.dds": [os.path.join(out, "upper.dds")],
+                "O/fomod/info.xml": []}, counted.append)
+        assert kept == {"O/fomod/info.xml": b"<fomod/>"}, kept
+        assert on_disk(out) == sorted(want), on_disk(out)
+        for rel, data in want.items():
+            assert open(os.path.join(out, *rel.split("/")), "rb").read() == data, rel
+        assert sum(counted) == sum(len(v) for v in want.values()), (sum(counted), counted)
+        assert sorted(os.listdir(d)) == ["Odd Names.7z", "out"], os.listdir(d)
+    return "twice.dds in two places, info.xml to memory, a.dds and A.dds each its own"
+
+
+@case
+def t_7zip_says_a_locked_or_damaged_archive():
+    if not SEVEN:
+        return "no 7-Zip here - skipped"
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "src")
+        os.makedirs(os.path.join(src, "gamedata"))
+        open(os.path.join(src, "gamedata", "a.dds"), "wb").write(body("a", 3000))
+        locked, hidden = os.path.join(d, "Winter Locked.7z"), os.path.join(d, "Winter Hidden.7z")
+        for path, extra in ((locked, []), (hidden, ["-mhe=on"])):
+            subprocess.run([SEVEN, "a", "-bso0", "-bsp0", "-psecret"] + extra + [path,
+                           "gamedata"], cwd=src, check=True, stdin=subprocess.DEVNULL)
+        fake = os.path.join(d, "Winter Fake.7z")
+        open(fake, "wb").write(b"this is not an archive")
+        damaged = damaged_7z(os.path.join(d, "Winter Damaged.7z"))
+        mods = mods_in(d)
+        with no_py7zr(SEVEN):
+            said = [refused(mi.Package, p) for p in (locked, hidden, fake)]
+            pkg = mi.Package(damaged)
+            why = refused(mi.install, pkg, "Damaged", mods=mods)
+        assert said[0] == mi.LOCKED % "Winter Locked.7z", said
+        assert said[1] == mi.LOCKED % "Winter Hidden.7z", said
+        assert said[2].startswith("Winter Fake.7z can't be read as a .7z (") and \
+            "Is not archive" in said[2], said
+        assert "can't be read as a .7z" in why and why.endswith("Nothing was installed."), why
+        assert os.listdir(mods) == [] and not no_7z_temp(d), (os.listdir(mods), no_7z_temp(d))
+    return "locked, its names hidden too, not an archive in 7-Zip's words, damaged partway"
+
+
+@case
+def t_a_cancel_stops_7zip_and_leaves_nothing():
+    """The window's cancel comes out of progress as an exception. 7z.exe is stopped, not
+    waited on, and the install leaves nothing."""
+    if not SEVEN:
+        return "no 7-Zip here - skipped"
+
+    class Cancel(Exception):
+        pass
+
+    with tempfile.TemporaryDirectory() as d, ticking():
+        mods = mods_in(d)
+        archive = rusty(os.path.join(d, "Rusty Leaves 2.1.7z"))
+
+        def progress(done, total):
+            if done:
+                raise Cancel("the window was closed")
+
+        def stop(fraction):
+            raise Cancel("stopped at %d%%" % (fraction * 100))
+
+        with no_py7zr(SEVEN):
+            pkg = mi.Package(archive)
+            try:
+                mi.install(pkg, "Stopped", progress=progress, mods=mods)
+                raise AssertionError("an exception from progress did not stop it")
+            except Cancel as e:
+                assert str(e) == "the window was closed", e
+        # 256 MB of zeros packs small and takes 7-Zip a while to write: stopped at its first
+        # percentage, it has written only part of it
+        big, size = os.path.join(d, "big.bin"), 256 << 20
+        with open(big, "wb") as f:
+            for __ in range(size >> 20):
+                f.write(bytes(1 << 20))
+        packed = os.path.join(d, "Big.7z")
+        subprocess.run([SEVEN, "a", "-bso0", "-bsp0", "-mx1", packed, big], check=True,
+                       stdin=subprocess.DEVNULL)
+        os.remove(big)
+        out = os.path.join(d, "x")
+        try:
+            mi.season.sevenzip_extract(packed, ["big.bin"], out, SEVEN, stop)
+            raise AssertionError("7-Zip's progress never came")
+        except Cancel as e:
+            first = str(e)
+        got = os.path.join(out, "big.bin")
+        assert not os.path.isfile(got) or os.path.getsize(got) < size, \
+            "7z.exe ran on to the end after the cancel"
+        assert os.listdir(mods) == [] and not no_7z_temp(d), (os.listdir(mods), no_7z_temp(d))
+    return "the install stopped with nothing left; 7z.exe stopped at its first progress (%s)" % (
+        first.split()[-1])
 
 
 @case

@@ -297,20 +297,15 @@ def t_choices_list_the_luts_in_archives_and_mods():
 
 @case
 def t_a_7z_pack_is_listed_once_py7zr_is_in():
-    """Without py7zr a .7z can't be looked in: the list says what to install, and doesn't
-    remember the archive as holding no LUT, so it shows once py7zr is in."""
+    """Without py7zr or 7-Zip a .7z can't be looked in: the list says what to install, and
+    doesn't remember the archive as holding no LUT, so it shows once py7zr is in."""
     import py7zr
     with tempfile.TemporaryDirectory() as d:
         scratch(d, "")
         os.makedirs(os.path.join(d, "downloads"))
         with py7zr.SevenZipFile(os.path.join(d, "downloads", "Frost LUTs.7z"), "w") as z:
             z.writestr(dds(1), "LUT - Frost/gamedata/textures/shaders/lut_atlas.dds")
-        block = os.path.join(d, "no_py7zr")
-        os.makedirs(block)
-        io.open(os.path.join(block, "py7zr.py"), "w").write(
-            "raise ImportError('no py7zr in this test')\n")
-        rc, out = tc.run(d, "lut", tool="configure.py",
-                         env=dict(os.environ, PYTHONPATH=block))
+        rc, out = tc.run(d, "lut", tool="configure.py", env=tc.no_py7zr_env(d))
         assert rc == 0, out
         assert "Frost" not in out, out
         assert ("1 .7z archive in MO2's downloads folder can't be searched for LUTs without "
@@ -320,6 +315,32 @@ def t_a_7z_pack_is_listed_once_py7zr_is_in():
         assert "Frost  (Frost LUTs.7z: LUT - Frost)" in out, out
         assert "can't be searched" not in out, out
         return "without py7zr the .7z is named with the pip line; with it, its LUT is listed"
+
+
+@case
+def t_without_py7zr_gamma_s_own_7zip_reads_a_7z_pack():
+    """pip can't always install py7zr: on Python 3.15 its compiled parts weren't built yet.
+    GAMMA's installer ships 7-Zip, and with it a .7z pack is listed and built from."""
+    import py7zr
+    with tempfile.TemporaryDirectory() as d:
+        scratch(d, 'SEASON_LUTS = {\n    "winter": ("Frost LUTs.7z", "LUT - Frost", 60),\n}\n')
+        os.makedirs(os.path.join(d, "downloads"))
+        with py7zr.SevenZipFile(os.path.join(d, "downloads", "Frost LUTs.7z"), "w") as z:
+            z.writestr(dds(1, RGBA, inverted),
+                       "LUT - Frost/gamedata/textures/shaders/lut_atlas.dds")
+        if not tc.with_gamma_7zip(d):
+            return "no 7-Zip here to copy - skipped"
+        env = tc.no_py7zr_env(d)
+        rc, out = tc.run(d, "lut", tool="configure.py", env=env)
+        assert rc == 0 and "Frost  (Frost LUTs.7z: LUT - Frost)" in out, out
+        assert "can't be searched" not in out, out
+        rc, out = tc.run(d, "apply", tool="season.py", env=env)
+        assert rc == 0 and "Seasonal LUT" in out and "could not be read" not in out, out
+        got = season.lut_atlas(open(built(d, "textures", "shaders", "lut_atlas.dds"),
+                                    "rb").read())
+        assert len(got) == 2 and got[1] == season.lut_mix(lut(dds(1)), lut(dds(
+            1, RGBA, inverted)), 0.6), "winter is not Frost at 60%"
+        return "listed, and winter built from it at 60%, by GAMMA's 7-Zip with no py7zr"
 
 
 @case

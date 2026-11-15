@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A .7z opens without py7zr.** Python 3.15 came out before py7zr's compiled parts were
+  built for it, so on 3.15 the setup's Install py7zr failed with "Failed building wheel for
+  pyppmd", and upgrading pip didn't help. Every GAMMA folder has 7-Zip, shipped with GAMMA's
+  own installer, and the setup now opens a `.7z` with it when py7zr isn't there: a texture
+  set's archive, a LUT pack, and a mod installed from the setup. It doesn't ask for py7zr
+  then. 7-Zip in Program Files or on PATH works too, and GAMMA's copy also unpacks a `.rar`
+  for rarfile when neither WinRAR nor another 7-Zip is installed.
 - **INVERNO's Season Preset follows the season.** INVERNO's November 2026 update has a Season
   Preset on its MCM page that sets its snow chances and indoor warmth, and no snow in
   summer. With **INVERNO follows the season** on, INVERNO now reads the preset of the season

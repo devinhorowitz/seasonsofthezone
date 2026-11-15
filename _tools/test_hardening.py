@@ -783,6 +783,31 @@ def t_a_set_that_spells_a_path_in_another_case_is_staged():
 
 
 @case
+def t_without_py7zr_a_set_swaps_with_gamma_s_own_7zip():
+    """pip couldn't install py7zr on Python 3.15 at its release: its compiled parts weren't
+    built for it. GAMMA's installer ships 7-Zip, and a texture set swaps from a .7z with
+    that. With neither, the launch says what to install and changes no texture."""
+    layout = ('{"Base Grass": {"archive": "grass.7z", "options": {"summer": ["Summer"], '
+              '"winter": ["Winter"]}}}')
+    with tempfile.TemporaryDirectory() as d:
+        tc.install(d, config=cfg(LAYOUT=layout))
+        live = with_archive(d)
+        env = tc.no_py7zr_env(d)
+        rc, out = tc.run(d, "apply", "--season", "winter", tool="season.py", env=env)
+        assert "need the py7zr package" in out and "No texture has been changed" in out, out
+        assert io.open(live).read() == "Summer", "a texture changed with nothing to read it"
+        if not tc.with_gamma_7zip(d):
+            return "no 7-Zip here to copy - skipped"
+        rc, out = tc.run(d, "apply", "--season", "winter", tool="season.py", env=env)
+        assert rc == 0 and "VERIFIED" in out and "py7zr" not in out, out
+        assert io.open(live).read() == "Winter", "not restaged"
+        rc, out = tc.run(d, "apply", "--season", "summer", tool="season.py", env=env)
+        assert rc == 0 and "VERIFIED" in out, out
+        assert io.open(live).read() == "Summer", "not staged back"
+    return "refused with neither; with GAMMA's 7-Zip, winter staged and back to summer"
+
+
+@case
 def t_a_set_whose_files_have_the_other_s_size_and_time_is_staged():
     """robocopy skips a file whose size and time are the target's. A season's DDS can have
     both of the other season's: the same dimensions, and the one time a packer stamps on

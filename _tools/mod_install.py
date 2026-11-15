@@ -88,6 +88,8 @@ def lacks(path):
     package = PACKAGES.get(ext)
     if package and importlib.util.find_spec(package) is not None:
         package = None
+    if ext == ".7z" and package and season.find_7z():
+        package = None                  # 7-Zip opens it: GAMMA's installer ships one
     return package, ext == ".rar" and not unrar_found()
 
 
@@ -229,6 +231,19 @@ def _py7zr():
     return py7zr
 
 
+def _sevenzip():
+    """What opens a .7z here: the py7zr module, else the path of 7-Zip's 7z.exe, which
+    GAMMA's own installer ships. MissingPackage when there is neither."""
+    try:
+        import py7zr
+        return py7zr
+    except ImportError:
+        tool = season.find_7z()
+        if tool:
+            return tool
+    return _py7zr()
+
+
 def _rarfile():
     """rarfile, pointed at UnRAR or 7-Zip: it reads a .rar's list of files itself, but
     needs one of the two to unpack them."""
@@ -261,7 +276,8 @@ def _reading(archive):
         raise
     except Exception as e:
         name = os.path.basename(archive)
-        if type(e).__name__ in ("PasswordRequired", "RarWrongPassword"):
+        if type(e).__name__ in ("PasswordRequired", "RarWrongPassword") or \
+                getattr(e, "locked", False):
             raise ArchiveError(_(LOCKED) % name)
         # translators: %(kind)s is .7z, .zip or .rar; %(error)s what the library said
         raise ArchiveError(_("%(archive)s can't be read as a %(kind)s (%(error)s). It may be "
@@ -278,7 +294,12 @@ def listing(archive):
         raise ArchiveError(_("%s isn't a .7z, .zip or .rar.") % name)
     with _reading(archive):
         if k == ".7z":
-            py7zr = _py7zr()
+            py7zr = _sevenzip()
+            if isinstance(py7zr, str):
+                files = season.sevenzip_list(archive, py7zr)     # names locked: _reading
+                if any(f[2] for f in files):
+                    raise ArchiveError(_(LOCKED) % name)
+                return [(f[0], f[1]) for f in files]
             with open(archive, "rb") as fp, py7zr.SevenZipFile(fp) as z:
                 if z.needs_password():
                     raise ArchiveError(_(LOCKED) % name)
@@ -363,6 +384,71 @@ def _unpack_7z(archive, targets, count):
     return kept
 
 
+def _unpack_7z_exe(archive, targets, count, tool):
+    """unpack() for a .7z by 7-Zip's 7z.exe. It unpacks into a folder of its own beside
+    where the files go, on the same drive, and each one is moved to its first path from
+    there and copied to any other; a member for memory is read from there. count() follows
+    7-Zip's percentages for the first paths, and the bytes copied for the others. Members
+    whose names differ only in case, one file to Windows, are unpacked in turns."""
+    sizes = {slashed(m): size for m, size, locked in season.sevenzip_list(archive, tool)}
+    rounds, seen = [], {}
+    for member in targets:
+        key = slashed(member).casefold()
+        n = seen[key] = seen.get(key, -1) + 1
+        if n == len(rounds):
+            rounds.append([])
+        rounds[n].append(member)
+    first = [paths[0] for paths in targets.values() if paths]
+    near = None
+    if first:
+        try:
+            near = os.path.commonpath([os.path.dirname(os.path.abspath(p)) for p in first])
+        except ValueError:              # on two drives
+            near = os.path.dirname(os.path.abspath(first[0]))
+        os.makedirs(season.lp(near), exist_ok=True)
+    kept = {}
+    for members in rounds:
+        total = sum(sizes.get(slashed(m), 0) for m in members if targets[m])
+        done = [0]
+
+        def moved(fraction, total=total, done=done):
+            n = int(total * fraction) - done[0]
+            if n > 0:
+                done[0] += n
+                count(n)
+
+        work = tempfile.mkdtemp(prefix=".sotz-7z-", dir=season.lp(near) if near else None)
+        try:
+            season.sevenzip_extract(archive, members, work, tool, moved)
+            moved(1.0)
+            for member in members:
+                got = season.lp(os.path.join(work, *slashed(member).split("/")))
+                if not os.path.isfile(got):
+                    raise OSError(2, os.strerror(2), member)
+                paths = targets[member]
+                if not paths:
+                    with open(got, "rb") as f:
+                        kept[member] = f.read()
+                    continue
+                for p in paths[1:]:
+                    with open(got, "rb") as src, _create(p) as dst:
+                        while True:
+                            data = src.read(CHUNK)
+                            if not data:
+                                break
+                            dst.write(data)
+                            count(len(data))
+                to = season.lp(paths[0])
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                try:
+                    os.replace(got, to)
+                except OSError:         # another drive, or a folder in the way
+                    shutil.copyfile(got, to)
+        finally:
+            shutil.rmtree(season.lp(work), ignore_errors=True)
+    return kept
+
+
 def _unpack_each(z, targets, count):
     """unpack() for a .zip or .rar: one member at a time, read in pieces."""
     kept = {}
@@ -397,6 +483,9 @@ def unpack(archive, targets, count=lambda n: None):
     k = kind(archive)
     with _reading(archive):
         if k == ".7z":
+            tool = _sevenzip()
+            if isinstance(tool, str):
+                return _unpack_7z_exe(archive, targets, count, tool)
             return _unpack_7z(archive, targets, count)
         if k == ".zip":
             with zipfile.ZipFile(archive) as z:

@@ -213,10 +213,12 @@ of the mod that writes to your save.
   has no way in.
 - **Python 3.8 or later**, for `play.bat` and `configure.bat` only. The python.org installer
   is enough.
-- For some things only: the py7zr package to open a `.7z` - an optional `LAYOUT` texture
-  set's, a LUT pack's, or a mod's installed from the setup - and rarfile plus WinRAR or
-  7-Zip for a `.rar`. The setup offers to install either package when it is needed. By
-  hand, type `py -m pip install py7zr` (or `rarfile`) in Command Prompt, not in Python.
+- For some things only, opening an archive: an optional `LAYOUT` texture set's, a LUT
+  pack's, or a mod's installed from the setup. A `.7z` opens with the 7-Zip that GAMMA's
+  own installer ships, or else with the py7zr package. A `.rar` needs the rarfile package,
+  and opens with WinRAR or that 7-Zip. The setup offers to install a package when it is
+  needed. By hand, type `py -m pip install rarfile` (or `py7zr`) in Command Prompt, not in
+  Python.
   `py -m pip install pillow` draws the year dial for a calendar of your own.
 
 ### Outside GAMMA
@@ -502,7 +504,7 @@ seasonal mods, texture sets and sound - to load again, or to share. The setup's 
 step offers yours to start from, and the Review step saves nothing until you say. Load
 one made on another install and the mods you don't have are left out. Four calendars come with the
 tool, and a **GAMMA example**: the seasonal mods these tools were made with, set up for the
-GAMMA mods you have installed. Its texture sets need `py7zr` (see
+GAMMA mods you have installed. Its texture sets come from `.7z` archives (see
 [Requirements](#requirements)), and it names mods by their folder names in GAMMA, so a mod
 you have renamed is left out.
 

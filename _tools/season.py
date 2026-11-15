@@ -91,8 +91,13 @@ VERSION = "2.12.4"          # of the tools; build_release.py checks it against C
 SEASONS = ("spring", "summer", "autumn", "winter", "winter_snow", "late_winter")
 
 
+# 7-Zip as GAMMA's own installer ships it, under the GAMMA folder
+GAMMA_7Z = (".Grok's Modpack Installer", "resources", "7zip", "7z.exe")
+
+
 def _find_unrar():
-    """UnRAR or 7z, from Program Files or PATH; "UnRAR" lets rarfile search for itself."""
+    """UnRAR or 7z, from Program Files or PATH, else the 7-Zip GAMMA's installer ships;
+    "UnRAR" lets rarfile search for itself."""
     for env in ("ProgramFiles", "ProgramFiles(x86)"):
         base = os.environ.get(env)
         if not base:
@@ -102,7 +107,144 @@ def _find_unrar():
             if os.path.isfile(p):
                 return p
     found = shutil.which("UnRAR") or shutil.which("unrar") or shutil.which("7z")
+    if not found and os.path.isfile(os.path.join(ROOT, *GAMMA_7Z)):
+        found = os.path.join(ROOT, *GAMMA_7Z)
     return found or "UnRAR"
+
+
+def find_7z():
+    """7-Zip's 7z.exe, to open a .7z without py7zr: the copy GAMMA's installer ships, else
+    7-Zip from Program Files or PATH; None when there is none. pip can only install py7zr
+    where its compiled parts are built for that Python, and they come a while after a
+    Python does: on Python 3.15, at its release, pip couldn't install py7zr at all."""
+    p = os.path.join(ROOT, *GAMMA_7Z)
+    if os.path.isfile(p):
+        return p
+    for env in ("ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(env)
+        if base and os.path.isfile(os.path.join(base, "7-Zip", "7z.exe")):
+            return os.path.join(base, "7-Zip", "7z.exe")
+    return shutil.which("7z")
+
+
+class SevenZipError(Exception):
+    """7z.exe couldn't read an archive, in its own words; .locked when it wants a password."""
+
+    def __init__(self, text, locked=False):
+        Exception.__init__(self, text)
+        self.locked = locked
+
+
+def _7z_said(out, archive, rc):
+    """What 7z.exe said went wrong, in a line: its error lines, without the one that only
+    names the archive."""
+    name = os.path.basename(archive)
+    said, listing = [], False
+    for line in out.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        line = line.strip()
+        if not line:
+            listing = False
+            continue
+        if line == "ERRORS:":
+            listing = True
+            continue
+        if line.startswith("Open ERROR:"):
+            line = line[len("Open ERROR:"):].strip()
+        elif line.startswith("ERROR:"):
+            line = line[len("ERROR:"):].strip()
+            if all(part.strip().endswith(name) for part in line.split(" : ")):
+                continue
+        elif not listing:
+            continue
+        if line not in said:
+            said.append(line)
+    return ("; ".join(said) or "7z.exe exit code %d" % rc)[:300]
+
+
+def _7z_run(tool, args, archive, progress=None):
+    """7z.exe `args` on `archive`: its output, as text. progress(fraction done) as its
+    percentages come. SevenZipError when it fails; exit code 1 is a warning, with the
+    files out. It never waits for a password: an empty one is given, and stdin is shut."""
+    cmd = [tool] + args[:1] + ["-bso1", "-bse1", "-bsp1" if progress else "-bsp0",
+                               "-sccUTF-8", "-p"] + args[1:]
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    chunks = []
+    try:
+        while True:
+            b = p.stdout.read1(4096)
+            if not b:
+                break
+            chunks.append(b)
+            if progress:
+                done = re.findall(rb"(\d{1,3})%", b)
+                if done:
+                    progress(min(int(done[-1]), 100) / 100.0)
+        rc = p.wait()
+    except BaseException:
+        p.kill()                        # a cancel from progress, or Ctrl+C
+        p.wait()
+        raise
+    finally:
+        p.stdout.close()
+    out = b"".join(chunks).decode("utf-8", "replace")
+    if rc > 1:
+        raise SevenZipError(_7z_said(out, archive, rc),
+                            locked="Wrong password" in out or "encrypted archive" in out)
+    return out
+
+
+def sevenzip_list(archive, tool):
+    """[(member, size, encrypted)] of the files in an archive, read by 7z.exe, each member
+    "/"-separated as py7zr names it. Folders and links are left out. SevenZipError when it
+    can't be read."""
+    archive = os.path.abspath(archive)
+    out = _7z_run(tool, ["l", "-slt", "-ba", archive], archive)
+    files = []
+    for block in re.split(r"\n[ \t]*\n", out.replace("\r\n", "\n")):
+        f = {}
+        for line in block.split("\n"):
+            key, sep, value = line.partition(" = ")
+            if sep:
+                f[key.strip()] = value
+        if "Path" not in f:
+            continue
+        attrs = f.get("Attributes", "").split(" ")
+        if f.get("Folder") == "+" or "D" in attrs[0]:
+            continue
+        if any(len(a) == 10 and a.startswith("l") for a in attrs[1:]):
+            continue                    # a link, by the Unix mode a Linux packer stored
+        try:
+            size = int(f.get("Size") or 0)
+        except ValueError:
+            size = 0
+        files.append((f["Path"].replace("\\", "/"), size, f.get("Encrypted") == "+"))
+    return files
+
+
+def sevenzip_extract(archive, members, dest, tool, progress=None):
+    """Unpack `members`, as sevenzip_list names them, into `dest` with their folders, by
+    7z.exe; progress(fraction done) now and then. SevenZipError when it fails."""
+    if not members:
+        return
+    import tempfile
+    archive = os.path.abspath(archive)
+    os.makedirs(dest, exist_ok=True)
+    fd, names = tempfile.mkstemp(prefix="sotz_7z_", suffix=".txt")
+    try:
+        with io.open(fd, "w", encoding="utf-8", newline="\n") as f:
+            for m in members:
+                f.write(m.replace("/", "\\") + "\n")
+        # -ssc: a name matches only in its own case; 7-Zip on Windows otherwise takes
+        # "a.dds" for "A.dds" too
+        _7z_run(tool, ["x", "-y", "-ssc", "-scsUTF-8", "-o" + os.path.abspath(dest), archive,
+                       "@" + names], archive, progress)
+    finally:
+        try:
+            os.remove(names)
+        except OSError:
+            pass
 
 
 def point_rarfile(rarfile):
@@ -3138,7 +3280,7 @@ def _lut_option(path):
 
 def _archive_listing(path):
     """[(name, size)] of an archive's files; None when it can't be read (a .7z without
-    py7zr, a .rar without rarfile and a tool for it, or a damaged file)."""
+    py7zr or 7-Zip, a .rar without rarfile and a tool for it, or a damaged file)."""
     low = path.lower()
     try:
         if low.endswith(".zip"):
@@ -3146,7 +3288,13 @@ def _archive_listing(path):
             with zipfile.ZipFile(path) as z:
                 return [(i.filename, i.file_size) for i in z.infolist() if not i.is_dir()]
         if low.endswith(".7z"):
-            import py7zr
+            try:
+                import py7zr
+            except ImportError:
+                tool = find_7z()
+                if not tool:
+                    return None
+                return [(m, size) for m, size, locked in sevenzip_list(path, tool)]
             with py7zr.SevenZipFile(path) as z:
                 return [(f.filename, f.uncompressed) for f in z.list() if not f.is_directory]
         if low.endswith(".rar"):
@@ -3223,8 +3371,9 @@ def lut_choices():
 
 def lut_needs():
     """What looking for LUT packs in MO2's downloads folder lacks here, [(package, archives)]:
-    py7zr for its .7z archives and rarfile for its .rar, Python packages pip installs, or
-    None for the .rar when rarfile is in but neither WinRAR nor 7-Zip is."""
+    py7zr for its .7z archives when there is no 7-Zip either, and rarfile for its .rar,
+    Python packages pip installs, or None for the .rar when rarfile is in but neither
+    WinRAR nor 7-Zip is."""
     names = os.listdir(DOWNLOADS) if os.path.isdir(DOWNLOADS) else []
     out = []
     for ext, package in ((".7z", "py7zr"), (".rar", "rarfile")):
@@ -3234,7 +3383,8 @@ def lut_needs():
         try:
             mod = __import__(package)
         except ImportError:
-            out.append((package, n))
+            if ext != ".7z" or not find_7z():
+                out.append((package, n))
             continue
         try:
             ok = ext != ".rar" or point_rarfile(mod)
@@ -3300,12 +3450,20 @@ def _lut_read(path, member):
         point_rarfile(rarfile)
         with rarfile.RarFile(path) as z:
             return z.read(member)
-    import py7zr
     import tempfile
+    try:
+        import py7zr
+    except ImportError:
+        py7zr, tool = None, find_7z()
+        if not tool:
+            raise
     tmp = tempfile.mkdtemp(prefix="sotz_lut_")
     try:
-        with py7zr.SevenZipFile(path) as z:
-            z.extract(path=tmp, targets=[member])
+        if py7zr is None:
+            sevenzip_extract(path, [member], tmp, tool)
+        else:
+            with py7zr.SevenZipFile(path) as z:
+                z.extract(path=tmp, targets=[member])
         return io.open(os.path.join(tmp, *member.replace("\\", "/").split("/")), "rb").read()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -5314,6 +5472,8 @@ def _extract_options(archive, wanted, dest):
         try:
             import py7zr
         except ImportError:
+            py7zr, tool = None, find_7z()
+        if py7zr is None and not tool:
             raise SystemExit("  " + _("Texture sets in a .7z archive need the py7zr package. "
                                       "configure.bat can install it: click Install py7zr on "
                                       "its Seasonal mods step. Or type this in Command Prompt, "
@@ -5321,11 +5481,16 @@ def _extract_options(archive, wanted, dest):
                              + "\n    %s -m pip install py7zr\n  " % _python()
                              + _("No texture has been changed."))
         try:
-            with py7zr.SevenZipFile(src) as z:
-                names = [n for n in z.getnames()
-                         if any(n.replace("\\", "/").split("/")[0] == w for w in wanted)]
-                z.reset()
-                z.extract(path=dest, targets=names)
+            if py7zr is None:
+                names = [m for m, size, locked in sevenzip_list(src, tool)
+                         if m.split("/")[0] in wanted]
+                sevenzip_extract(src, names, dest, tool)
+            else:
+                with py7zr.SevenZipFile(src) as z:
+                    names = [n for n in z.getnames()
+                             if any(n.replace("\\", "/").split("/")[0] == w for w in wanted)]
+                    z.reset()
+                    z.extract(path=dest, targets=names)
         except Exception as e:
             raise SystemExit("  " + _("%(archive)s could not be read as a .7z: %(error)s")
                              % {"archive": archive, "error": e}
