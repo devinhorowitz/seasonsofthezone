@@ -587,7 +587,7 @@ names any mod that is on and sits above the mod it wins over. See
 | [Colorful Autumn](https://discord.com/channels/912320241713958912/1453922382145261669), a recolor of C-Consciousness and [Boreal's Forest Ground Textures](https://drive.google.com/file/d/1jP1Ai1-UL6nVVEc8Jx2oRl1rPC0nAKjl/view) | `autumn` | Recolors C-Consciousness's autumn set, so it wins over that set. |
 | [Grizzly's Overgrown Grass and Trees](https://www.moddb.com/mods/stalker-anomaly/addons/grizzlys-grass-tweaks) | `spring`, `summer` | |
 | INVERNO's "CCON Frozen Grass", in its [extras folder](https://drive.google.com/drive/folders/1C2Ny5ULVsHmVEpWImK8dhYzrw8fzTboa) | `winter`, `winter_snow` | Frozen grass for C-Consciousness. |
-| Snow footsteps, in [INVERNO](https://www.moddb.com/mods/stalker-anomaly/addons/inverno-fx)'s base module | `winter_snow` | Snow underfoot. Must win over every footstep mod, Dark Signal's included. |
+| Snow footsteps, in [INVERNO](https://www.moddb.com/mods/stalker-anomaly/addons/inverno-fx)'s base module | `winter_snow` | Snow underfoot. Must win over every footstep mod, Dark Signal's included, and on G.A.M.M.A. 0.9.5.1 Oleh's NPC Footstep Sounds. That mod gives NPCs eight steps on earth, dirt, sand and grass, `n_earth_1` to `n_earth_8` in `sounds\material\human\step`; a snow set with only the first four leaves every other NPC step dry, so copy its four as `n_earth_5` to `n_earth_8`. INVERNO's December build also plays snow steps of its own, by script, once snow has settled; with a snow set on as well, both play. |
 | The "04 - SSR Water - [ ICE VERSION ]" option of [Screen Space Shaders](https://www.moddb.com/mods/stalker-anomaly/addons/screen-space-shaders) | `winter_snow` | Frozen rivers and pools. Its `gamemtl.xr` is what makes ice sound like ice; without it, as when your footstep mod's table wins, frozen water sounds like water. Your own steps can still splash: see below. |
 
 The last five come from players' own setups. The extras folder is the Google Drive folder
@@ -756,7 +756,27 @@ and a heating injector that traders sell and new games start with. The patch doe
 to it. Those items stay in your saves, so `play.bat` won't switch a mod that holds the
 survival system (see **Switch with care** under
 [Making a mod seasonal](#making-a-mod-seasonal)). Make only INVERNO's textures seasonal, and
-if you want the survival system, keep it in a mod of its own that stays on all year:
+if you want the survival system, keep it in a mod of its own that stays on all year.
+
+**The quick way: `configure.bat`'s Set up INVERNO.** On the Seasonal mods step, **Set up
+INVERNO...** takes INVERNO's archive from MO2's downloads folder (the December 2026 build on
+its Google Drive, `Project INVERNO.7z`, or an earlier one) and unpacks it into three mods:
+
+- **INVERNO (all year)**: its survival system - the scripts, items, text, particles, the
+  `.db` its particles draw from, and the sounds and textures its scripts use. `play.bat`
+  turns it on at the next launch, once, and it stays on: its items live in your saves.
+- **INVERNO Winter (seasonal)**: its textures, level terrain, terrain shader header and
+  winter ambience, on in the three winters.
+- **INVERNO Snow Steps (seasonal)**: its step sounds, on in deep winter.
+
+The two seasonal ones go on the calendar, each winning over the mods it shares files with.
+Its old weathers, its cloud and terrain shaders and its puddle header, which older builds
+carry, are left out (see below for why).
+Turn off any other INVERNO mod you have in MO2, and take it out of the calendar. In the
+console it is `py _tools\configure.py inverno`, which shows what it would make, and
+`--install` to make it. To set up a newer archive, remove the three mods in MO2 first.
+
+By hand, from the base module:
 
 - **The seasonal textures:** delete `gamedata\scripts`, `gamedata\anims`,
   `gamedata\configs\items`, `gamedata\configs\text`,
@@ -803,7 +823,16 @@ Main page, on by default and shown when INVERNO is installed.
   their own, the three winters Winter, and a season of your own Winter when it has snow. The
   temperature stays this mod's; the preset sets how often INVERNO snows and how warm it is
   indoors, and in summer it doesn't snow at all. The pick on INVERNO's page stands again when
-  either switch is off.
+  either switch is off. Fabio's "Seasons of the Zone" scripts for INVERNO RC 1.2 bring that
+  preset back for that build; they need RC 1.2's particles, and an older INVERNO crashes
+  with them as the save loads ("Particle effect or group doesn't exist",
+  `inverno\snow_dust`), which `play.bat` now stops and names.
+- INVERNO's build of December 2026 is winter only: it has no preset, and on its own it keeps
+  every day a winter one, with no rain, no distant storms and a short day for the AI and the
+  lights, all year. With this mod, its season is this mod's: summer rains and has its long
+  days, spring and autumn are cold only below freezing, and the winters stay dry and short.
+  It also starts a new game on December 13, and plays snow steps of its own once snow has
+  settled.
 
 INVERNO 1.09.11's weather key, on its MCM page and Backslash unless you change it, steps its
 snow by hand in the winters, as INVERNO ships it. If Backslash already does something in your
@@ -851,13 +880,19 @@ Zone hands it to those scripts alone, so the rain's sound and drops stay off.
 Each season's color grade can come from a `cfg_load` preset instead of the mod's season
 table: pick one under **Color grade preset** on that season's MCM page, in the game
 (`configure.bat` doesn't list them, and there is nothing to type in the console). The
-dropdown lists every preset in the game's `appdata/` — Atmospherics' `Atmos_*` presets
-(`Atmos_Neutral`, `Atmos_Summer` and `Atmos_Winter` in G.A.M.M.A.'s copy; `Atmos_Cold`,
-`Atmos_Neutral` and `Atmos_Warm` in 2.69) and any you have tuned yourself — plus the mod's
+dropdown lists every preset in the game's `appdata/` — Atmospherics' `Atmos_Cold`,
+`Atmos_Neutral` and `Atmos_Warm` (G.A.M.M.A. 0.9.5.1 keeps only these three, and its
+user.ltx loads `Atmos_Neutral`) and any you have tuned yourself — plus the mod's
 own `Seasons_Spring`, `Seasons_Summer`, `Seasons_Autumn`,
 `Seasons_Winter`, `Seasons_DeepWinter`, `Seasons_LateWinter` and `Seasons_Neutral`.
 `play.bat` copies those seven into `appdata/` beside the others, so you can `cfg_load` or
 edit them too. Only the grade changes; fog, wind and wetness stay with the season table.
+A season set to a preset that is gone, as `Atmos_Summer` and `Atmos_Winter` are since
+0.9.5.1, takes the mod's own grade again.
+
+`Seasons_Neutral` is G.A.M.M.A. 0.9.5.1's `Atmos_Neutral`. It is the grade the mod puts back
+when **Drive color and light** is off, and the one a season blends toward below full
+intensity.
 
 ---
 

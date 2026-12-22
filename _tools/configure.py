@@ -1329,6 +1329,127 @@ def rain_lines(want, inst):
     return out
 
 
+def inverno_archives():
+    """INVERNO's archives in MO2's downloads folder, the newest first: the ones with INVERNO
+    in their names."""
+    import mod_install
+    d = mod_install.downloads_folder(season.ROOT)
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return []
+    found = [os.path.join(d, n) for n in names
+             if "inverno" in n.casefold() and mod_install.kind(n)]
+    return sorted(found, key=lambda p: -os.path.getmtime(p))
+
+
+def inverno_part_says(part, cal=None):
+    """What one part of INVERNO's set up holds, and when it is on."""
+    import inverno_setup as inv
+    if part == inv.ALL_YEAR:
+        return _("on all year: its survival system, which puts items into saves")
+    if part == inv.WINTER:
+        return (_("on in %s: its textures, terrain and winter ambience")
+                % when_text(inv.WHEN[inv.WINTER], cal))
+    return _("on in %s: its snow steps") % when_text(inv.WHEN[inv.STEPS], cal)
+
+
+def inverno_files_text(plan, part):
+    n = len(plan.parts[part])
+    return "%s, %s" % (ngettext("%d file", "%d files", n) % n, guide_size(plan.size(part)))
+
+
+def inverno_plan_lines(plan):
+    """What a set up from `plan` makes, a line each."""
+    out = []
+    for part in plan.made():
+        out.append("  %-31s %s" % (part, inverno_files_text(plan, part)))
+        out.append("  %-31s %s" % ("", inverno_part_says(part)))
+    if plan.left:
+        n = len(plan.left)
+        out.append("  " + ngettext("Left out: %(n)d file, %(files)s, which would take the place "
+                                   "of your weather or shader mods' all winter.",
+                                   "Left out: %(n)d files, %(files)s and the like, which would "
+                                   "take the place of your weather or shader mods' all winter.",
+                                   n) % {"n": n, "files": plan.left[0][1]})
+    return out
+
+
+def guide_size(n):
+    return (_("%.1f GB") % (n / 2 ** 30) if n >= 2 ** 30 / 10
+            else _("%d MB") % max(1, round(n / 2 ** 20)))
+
+
+def cmd_inverno(a):
+    import inverno_setup as inv
+    import mod_install
+    cal = loaded()
+    archive = a.archive
+    if not archive:
+        found = inverno_archives()
+        if not found:
+            fail(_("No archive with INVERNO in its name is in MO2's downloads folder. Name "
+                   "INVERNO's archive in quotes:"),
+                 "  " + season.command("configure.py", "inverno \"<archive>\""))
+        archive = found[0]
+    if not os.path.isfile(archive):
+        fail(_("%s isn't there.") % archive)
+    try:
+        plan = inv.Plan(archive)
+    except mod_install.ArchiveError as e:
+        fail(str(e))
+    print("  " + _("%s, set up as Seasons runs INVERNO:") % os.path.basename(archive))
+    for line in inverno_plan_lines(plan):
+        print(line)
+    there = inv.taken(plan)
+    if there:
+        fail(_("INVERNO is set up already: %s. To set it up again, from a newer archive, "
+               "remove those mods in MO2 first.") % ", ".join("\"%s\"" % p for p in there))
+    if not a.install:
+        print()
+        print("  " + _("To set it up:"))
+        print("    " + season.command("configure.py", "inverno \"%s\" --install" % archive))
+        return
+    shown = [-1]
+
+    def progress(done, total):
+        pct = int(100 * done / (total or 1))
+        if pct // 10 != shown[0] // 10:
+            shown[0] = pct
+            print("  " + _("unpacking... %d%%") % pct, flush=True)
+
+    try:
+        made = inv.install(plan, progress)
+    except mod_install.ArchiveError as e:
+        fail(str(e))
+    inst = ce.Install()
+    for part in (inv.WINTER, inv.STEPS):
+        if part in made:
+            when = list(inv.WHEN[part])
+            above = (ce.anchor_for(inst, part, when, cal.toggle, cal)[0]
+                     or season.SOTZ)
+            cal.put(part, when, above)
+    summary = ["%-9s %s" % (pgettext("start of a line", "added"), p) for p in made
+               if p in inv.WHEN]
+    save(cal, summary)
+    print("  " + _("\"%s\" goes on at the next launch, and stays on. Turn off any other INVERNO "
+                   "mod in MO2, and take it out of the calendar.") % inv.ALL_YEAR)
+    others = [n for n in inst.names if n not in inv.PARTS
+              and "inverno" in n.casefold().replace(".", "").replace(" ", "")
+              and inv_is(inst, n)]
+    for n in others:
+        print("  ! " + _("\"%s\" in MO2's list is INVERNO too.") % n
+              + (" " + season.command("configure.py", "remove \"%s\"" % n)
+                 if n in cal.toggle else ""))
+
+
+def inv_is(inst, name):
+    """Whether the mod `name` carries INVERNO's scripts."""
+    import inverno_setup as inv
+    files = {f.replace("\\", "/").casefold() for f in inst.files(name)}
+    return all(k[len("gamedata/"):] in files or k in files for k in inv.KNOWS)
+
+
 def cmd_rain(a):
     cal = loaded()
     inst = ce.Install()
@@ -4817,6 +4938,15 @@ def main():
                           "it on the calendar"))
     p.add_argument("--off", action="store_true",
                    help=_("take it off the calendar and disable it in MO2"))
+    p = sub.add_parser("inverno", help=_("set up Project INVERNO from its archive as Seasons "
+                                         "runs it: its survival system on all year, its look "
+                                         "and snow steps in the winters"))
+    p.add_argument("archive", nargs="?",
+                   help=_("INVERNO's archive; by default the newest in MO2's downloads folder "
+                          "with INVERNO in its name"))
+    p.add_argument("--install", action="store_true",
+                   help=_("unpack it into its three mods and put the seasonal two on the "
+                          "calendar"))
     p = sub.add_parser("install", help=_("copy the tools from the mod's folder into the "
                                          "GAMMA folder, or update them there; configure.bat "
                                          "does this when opened from the mod's folder"))
@@ -4838,6 +4968,7 @@ def main():
      "season": cmd_season, "spell": cmd_spell, "mcm": cmd_mcm, "calendar": cmd_calendar,
      "dice": cmd_dice, "name": cmd_name, "preset": cmd_preset, "place": cmd_place, "sound": cmd_sound,
      "lut": cmd_lut, "accents": cmd_accents, "order": cmd_order, "rain": cmd_rain,
+     "inverno": cmd_inverno,
      "install": lambda a: __import__("installer").main(a),
      None: lambda a: window(a.advanced)}[a.cmd](a)
 

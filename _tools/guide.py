@@ -590,6 +590,7 @@ class Guide(object):
         row.pack(anchor="w", pady=(10, 0))
         self.button(row, _("Add another mod..."), lambda: ModDialog(self), pad=0)
         self.button(row, _("Install one from an archive..."), self.pick_archive)
+        self.button(row, _("Set up INVERNO..."), self.pick_inverno)
         self.found_archives(box)
         self.mods_extras(box)
         self.rain_box(box)
@@ -638,6 +639,26 @@ class Guide(object):
             filetypes=[(_("Mod archives"), "*.7z *.zip *.rar"), (_("All files"), "*.*")])
         if path:
             InstallDialog(self, path)
+
+    def pick_inverno(self):
+        """INVERNO's archive, the newest with INVERNO in its name picked to start with, to
+        set up as Seasons runs it."""
+        from tkinter import filedialog, messagebox
+        if archives() is None:
+            messagebox.showerror(_(cf.TITLE), _("%s is missing. Copy _tools from the mod's "
+                                             "folder again.") % "_tools\\mod_install.py",
+                                 parent=self.root)
+            return
+        start = archives().downloads_folder(self.gamma)
+        found = cf.inverno_archives()
+        path = filedialog.askopenfilename(
+            parent=self.root, title=_("Set up INVERNO from its archive"),
+            initialdir=os.path.dirname(found[0]) if found else (
+                start if os.path.isdir(start) else self.gamma),
+            initialfile=os.path.basename(found[0]) if found else "",
+            filetypes=[(_("Mod archives"), "*.7z *.zip *.rar"), (_("All files"), "*.*")])
+        if path:
+            InvernoDialog(self, path)
 
     def install_package(self, package, why=None, then=None):
         """Offer to install a Python package an archive needs, py7zr or rarfile, with the
@@ -2165,6 +2186,116 @@ def move_rivals(cal, name, moves):
     for other in moves:
         if other in cal.toggle and not ce.loops(cal.toggle, other, name):
             cal.put(other, cal.toggle[other]["when"], name)
+
+
+class InvernoDialog(object):
+    """Set up Project INVERNO from its archive as Seasons runs it (inverno_setup.py): its
+    survival system as a mod on all year, its look and its snow steps as seasonal mods on the
+    calendar. The archive is read in the background; unpacking shows how far it has got."""
+
+    def __init__(self, guide, archive):
+        import inverno_setup
+        self.g, self.inv, self.archive = guide, inverno_setup, archive
+        self.plan, self.win = None, None
+        guide.root.configure(cursor="watch")
+        guide.in_background(lambda: inverno_setup.Plan(archive), self.read)
+
+    def read(self, plan, error):
+        from tkinter import messagebox
+        g, mi = self.g, archives()
+        g.root.configure(cursor="")
+        title = pgettext("dialog title", "Set up INVERNO")
+        if error is not None:
+            if isinstance(error, mi.MissingPackage):
+                g.install_package(error.package, why=str(error),
+                                  then=lambda: InvernoDialog(g, self.archive))
+                return
+            if isinstance(error, mi.ArchiveError):
+                text = str(error)
+            else:
+                text = _("%(archive)s can't be read: %(error)s") % {
+                    "archive": os.path.basename(self.archive), "error": error}
+            messagebox.showerror(title, text, parent=g.root)
+            return
+        there = self.inv.taken(plan)
+        if there:
+            messagebox.showerror(title, _("INVERNO is set up already: %s. To set it up again, "
+                                          "from a newer archive, remove those mods in MO2 "
+                                          "first.") % ", ".join("\"%s\"" % p for p in there),
+                                 parent=g.root)
+            return
+        self.plan = plan
+        ttk = g.ttk
+        win, f = cf.dialog(g.root, title)
+        self.win = win
+        # translators: %s is the archive's file name
+        g.para(_("%s, as Seasons runs INVERNO:") % os.path.basename(self.archive), parent=f,
+               wrap=620)
+        for part in plan.made():
+            ttk.Label(f, text=part, style="Head.TLabel").pack(anchor="w", pady=(10, 0))
+            g.para(cf.inverno_part_says(part, g.cal) + " (" + cf.inverno_files_text(plan, part)
+                   + ")", parent=f, color=cf.GREY, pad=(0, 0), wrap=620)
+        g.para(_("\"%s\" goes on at the next launch, and stays on. Turn off any other INVERNO "
+                 "mod in MO2, and take it out of the calendar.") % self.inv.ALL_YEAR,
+               parent=f, color=cf.AMBER, wrap=620)
+        self.bar = ttk.Progressbar(f, length=620, mode="determinate")
+        self.msg = ttk.Label(f, text="")
+        self.msg.pack(anchor="w", pady=(8, 0))
+        self.buttons = cf.button_row(f, (_("Set up"), self.go), (_("Cancel"), win.destroy))
+        cf.present(win, g.root)
+
+    def go(self):
+        g = self.g
+        g.installing = self
+        for b in self.buttons:
+            b.configure(state="disabled")
+        self.bar.pack(anchor="w", pady=(10, 0), before=self.msg)
+        self.msg.configure(text=_("Unpacking..."), foreground=cf.GREY)
+        state = {"done": 0, "total": 1}
+
+        def progress(done, total):
+            state["done"], state["total"] = done, total or 1
+
+        def tick():
+            if not self.win.winfo_exists():
+                return
+            self.bar.configure(maximum=state["total"], value=state["done"])
+            if "over" not in state:
+                self.win.after(200, tick)
+
+        def done(made, error):
+            state["over"] = True
+            g.installing = None
+            here = self.win.winfo_exists()
+            if error is not None:
+                if here:
+                    for b in self.buttons:
+                        b.configure(state="normal")
+                    self.bar.pack_forget()
+                    self.msg.configure(text=str(error), foreground=cf.RED)
+                return
+            if here:
+                self.win.destroy()
+            self.adopt(made)
+
+        g.in_background(lambda: self.inv.install(self.plan, progress), done)
+        tick()
+
+    def adopt(self, made):
+        """The mods are in place: the seasonal ones go on the calendar, each winning over
+        the mods it shares files with, as one installed from an archive does."""
+        g, inv = self.g, self.inv
+        for part in (inv.WINTER, inv.STEPS):
+            if part not in made:
+                continue
+            when = list(inv.WHEN[part])
+            got = settle(g, part, when)
+            above, moves = got if got is not None else (
+                ce.anchor_for(g.inst, part, when, g.cal.toggle)[0] or season.SOTZ, [])
+            g.cal.put(part, when, above)
+            move_rivals(g.cal, part, moves)
+            g.kept.pop(part, None)
+        g.render()
 
 
 class InstallDialog(object):

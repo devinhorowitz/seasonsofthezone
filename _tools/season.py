@@ -94,6 +94,11 @@ SEASONS = ("spring", "summer", "autumn", "winter", "winter_snow", "late_winter")
 # 7-Zip as GAMMA's own installer ships it, under the GAMMA folder
 GAMMA_7Z = (".Grok's Modpack Installer", "resources", "7zip", "7z.exe")
 
+# INVERNO's survival system as configure.py inverno sets it up, and the file in its folder
+# that has play.bat turn it on once (inverno_setup.py)
+INVERNO_ALL_YEAR = "INVERNO (all year)"
+INVERNO_TURN_ON = "seasons_turn_on.txt"
+
 
 def _find_unrar():
     """UnRAR or 7z, from Program Files or PATH, else the 7-Zip GAMMA's installer ships;
@@ -2484,6 +2489,22 @@ def apply_toggles(active, dry_run=False, prefs=None):
                 body[i] = "-" + LUT_MOD
                 changed.append((LUT_MOD, "+", "-"))
 
+    # INVERNO's all-year half, set up by configure.py inverno: on once, at the first launch
+    # after, since MO2 lists a folder it finds by itself switched off; then the player's
+    # choice stands. Above this mod when MO2 hasn't listed it yet.
+    turn_on = os.path.join(MODS, INVERNO_ALL_YEAR, INVERNO_TURN_ON)
+    if os.path.isfile(turn_on):
+        i = _find(body, INVERNO_ALL_YEAR)
+        if i is None:
+            got = _place(body, INVERNO_ALL_YEAR, SOTZ, "+")
+            if not got:
+                body.insert(0, "+" + INVERNO_ALL_YEAR)
+                got = ("absent", "+")
+            changed.append((INVERNO_ALL_YEAR,) + got)
+        elif body[i][:1] != "+":
+            body[i] = "+" + INVERNO_ALL_YEAR
+            changed.append((INVERNO_ALL_YEAR, "-", "+"))
+
     # KEEP_ORDER moved nothing: each mod on that loses to the one it is set to win over
     for name, above in UNPLACED:
         i = _find(body, name)
@@ -2506,6 +2527,11 @@ def apply_toggles(active, dry_run=False, prefs=None):
             raise SystemExit(close_first(busy))
         _keep_modlist(p)
         replace_file(p, nl.join([head] + body).encode("utf-8"))
+    if os.path.isfile(turn_on) and not dry_run:
+        try:
+            os.remove(turn_on)              # on now, in the list MO2 reads
+        except OSError:
+            pass
     return changed
 
 
@@ -5941,7 +5967,9 @@ def xr_particles(path):
     return names
 
 
-_LUA_WORDS = re.compile(r"\b(?:function|if|while|for|do|repeat|until|end|particles_object)\b")
+_LUA_WORD_LIST = ["function", "if", "while", "for", "do", "repeat", "until", "end",
+                  "particles_object"]
+_LUA_WORDS = re.compile(r"\b(?:%s)\b" % "|".join(_LUA_WORD_LIST))
 _LUA_NOT_CALL = re.compile(r"(?:[.:]|\bfunction)\s*$")
 _LUA_PAREN = re.compile(r"\s*\(")
 _LUA_ARG = re.compile(r"\s*(?:\"((?:[^\"\\\n]|\\.)*)\"|'((?:[^'\\\n]|\\.)*)'"
@@ -5954,13 +5982,58 @@ def _lua_unescape(s):
                   else _LUA_ESCAPES.get(m.group(1), m.group(1)), s)
 
 
+_LUA_BLOCK_WORDS = re.compile(r"\b(?:function|if|while|for|do|repeat|until|end)\b")
+_LUA_DEF = re.compile(r"\bfunction\s+([A-Za-z_]\w*)\s*\(\s*([A-Za-z_]\w*)\s*[,)]")
+
+
+def _lua_block_end(code, start):
+    """Where the block opened by the word at `start` ends: the offset after its `end` or
+    `until`, or None when its blocks don't add up."""
+    blocks = []
+    for m in _LUA_BLOCK_WORDS.finditer(code, start):
+        w = m.group()
+        if w in ("function", "if", "repeat"):
+            blocks.append(w)
+        elif w in ("while", "for"):
+            blocks.append("loop")
+        elif w == "do":
+            if blocks and blocks[-1] == "loop":
+                blocks[-1] = "loop do"
+            else:
+                blocks.append("do")
+        elif w in ("end", "until"):
+            if not blocks:
+                return None
+            blocks.pop()
+        if not blocks:
+            return m.end()
+    return None
+
+
+def _particle_wrappers(code):
+    """The names of a script's own functions that hand their first parameter straight to
+    particles_object(), as INVERNO's safe_particle(path) does inside a pcall: a call to one
+    with a plain string makes that particle. Only plain names, as a local function has."""
+    out = set()
+    for m in _LUA_DEF.finditer(code):
+        end = _lua_block_end(code, m.start())
+        if end and re.search(r"\bparticles_object\s*\(\s*%s\s*\)" % re.escape(m.group(2)),
+                             code[m.end():end]):
+            out.add(m.group(1))
+    return out
+
+
 def loaded_particles(text):
     """[(line, name)] for each particles_object() a Lua script calls with a plain string
-    outside its functions, which it does as it loads; the names in lower case. None when its
-    blocks don't add up, so where a call stands can't be told."""
+    outside its functions, which it does as it loads, or each call so of a function of its
+    own that hands its parameter to particles_object(); the names in lower case. None when
+    its blocks don't add up, so where a call stands can't be told."""
     code = lua_code(text)
+    wrappers = _particle_wrappers(code) - {"particles_object"}
+    words = (re.compile(r"\b(?:%s)\b" % "|".join(_LUA_WORD_LIST + sorted(wrappers)))
+             if wrappers else _LUA_WORDS)
     blocks, out = [], []
-    for m in _LUA_WORDS.finditer(code):
+    for m in words.finditer(code):
         w = m.group()
         if w in ("function", "if", "repeat"):
             blocks.append(w)
@@ -6052,28 +6125,30 @@ def loaded_particle_calls(layers):
 
 
 def particle_gaps(order):
-    """Particles that scripts make as a save loads and only mods that are off have, in the
-    mod list `order`, [(name, on)] with the top first: ([(script, mod, [(line, name)],
-    holders)], sure). Each script is the copy the game loads, from `mod`, and `holders` are
-    the mods off that have its particles. `sure` is False when the particles.xr that wins
-    can't be read, or a .db in a mod that is on can't: either may have them."""
+    """Particles that scripts make as a save loads and the game won't have, in the mod list
+    `order`, [(name, on)] with the top first: ([(script, mod, [(line, name)], holders)],
+    sure). Each script is the copy the game loads, from `mod`, and `holders` are the mods
+    off that have its particles, or [] when no mod has them: a script made for another
+    version of its mod, as INVERNO's snowfall for RC 1.2 over an older INVERNO is. `sure` is
+    False when the particles.xr that wins can't be read, or a .db in a mod that is on can't:
+    either may have them. Without that list, a name no mod has may be one of the game's own,
+    so only names a mod off has are said then."""
     off = {}
     for name, on in order:
         if not on:
             for p in particle_files(os.path.join(MODS, name)):
                 off.setdefault(p, []).append(name)
-    if not off:
-        return [], True
     # where the game takes files from, the winner first: MO2's overwrite, the mods on, and
     # the game's own folder
     layers = ([("overwrite", os.path.join(ROOT, "overwrite"))]
               + [(name, os.path.join(MODS, name)) for name, on in order if on])
     every = layers + [(None, game_dir())]
-    want = set(off)
+    calls = loaded_particle_calls(layers)
+    want = {n for __, __, hits in calls for __, n in hits}
     for __, folder in every:
-        want -= particle_files(folder)
         if not want:
             break
+        want -= particle_files(folder)
     sure = True
     if want:
         xr = next((p for p in (os.path.join(f, "gamedata", "particles.xr") for __, f in every)
@@ -6084,13 +6159,7 @@ def particle_gaps(order):
             want -= xr_particles(xr)
         except (OSError, ValueError):
             sure = False
-    if not want:
-        return [], True
-
-    found = [(f, mod, [(line, n) for line, n in hits if n in want])
-             for f, mod, hits in loaded_particle_calls(layers)]
-    found = [(f, mod, hits) for f, mod, hits in found if hits]
-    if found:
+    if want:
         # a .db in a mod on may hold them, packed
         for __, folder in layers[1:]:
             for path in _db_archives(folder):
@@ -6103,12 +6172,16 @@ def particle_gaps(order):
                     stem, ext = os.path.splitext(n)
                     if n.startswith("particles\\") and ext in _PARTICLE_EXT:
                         want.discard(stem[len("particles\\"):])
+    if not sure:
+        want &= set(off)
+    if not want:
+        return [], True
     rank = {name: i for i, (name, __) in enumerate(order)}
     out = []
-    for f, mod, hits in found:
+    for f, mod, hits in calls:
         hits = [(line, n) for line, n in hits if n in want]
         if hits:
-            holders = sorted({h for __, n in hits for h in off[n]}, key=rank.get)
+            holders = sorted({h for __, n in hits for h in off.get(n, ())}, key=rank.get)
             out.append((f, mod, hits, holders))
     return out, sure
 
@@ -6119,6 +6192,20 @@ def particle_lines(found, sure):
     out = []
     for f, mod, hits, holders in found:
         names = list(dict.fromkeys(n for __, n in hits))
+        if not holders:
+            said = ngettext(
+                "%(script)s, in \"%(mod)s\", makes a particle effect as a save loads that "
+                "neither the game nor any mod has: %(names)s. The game crashes on it "
+                "(\"Particle effect or group doesn't exist\").",
+                "%(script)s, in \"%(mod)s\", makes %(n)d particle effects as a save loads that "
+                "neither the game nor any mod has: %(names)s. The game crashes on the first "
+                "(\"Particle effect or group doesn't exist\").", len(names))
+            out.append("  ! " + said % {"script": f, "mod": mod, "n": len(names),
+                                        "names": _names_text(names)})
+            out.append("    " + _("A script made for another version of its mod does this. "
+                                  "Install the version of the mod the script was made for, or "
+                                  "take the script out of \"%s\".") % mod)
+            continue
         if sure:
             said = ngettext(
                 "%(script)s, in \"%(mod)s\", makes a particle effect as a save loads that only "

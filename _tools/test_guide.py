@@ -642,6 +642,67 @@ print("SAVED", said[-1][0])
             "over the mod it recolors; saved and placed")
 
 
+@case
+def t_inverno_is_set_up_from_its_archive():
+    """The Seasonal mods step's button: INVERNO's archive in MO2's downloads folder is the
+    one picked to start with; the dialog shows its three parts; Set up unpacks them, puts
+    the two seasonal ones on the calendar, and a save writes them."""
+    import test_inverno_setup as tis
+    with tempfile.TemporaryDirectory() as d:
+        sandbox(d)
+        tis.archive(os.path.join(d, "downloads", "Project INVERNO.7z"))
+        rc, out = drive(d, r"""
+import os
+from tkinter import filedialog
+gamma = os.path.dirname(sys.argv[1])
+seen = {}
+def pick(**k):
+    seen.update(k)
+    return os.path.join(k["initialdir"], k["initialfile"])
+filedialog.askopenfilename = pick
+guide.ask_winner = lambda *a, **k: True
+made = []
+real = guide.InvernoDialog
+class Watched(real):
+    def __init__(self, g, archive):
+        made.append(self)
+        real.__init__(self, g, archive)
+guide.InvernoDialog = Watched
+g.edit("mods")
+print("BUTTON", "Set up INVERNO..." in texts(g.page))
+g.pick_inverno()
+print("PICKED", seen.get("initialfile"))
+dlg = made[0]
+for _ in range(300):
+    settle(1)
+    if dlg.win is not None:
+        break
+print("PARTS", [x for x in texts(dlg.win) if x.startswith("INVERNO ")])
+dlg.go()
+for _ in range(600):
+    settle(1)
+    if "INVERNO Snow Steps (seasonal)" in g.cal.toggle:
+        break
+print("SEASONAL", g.cal.toggle["INVERNO Winter (seasonal)"]["when"],
+      g.cal.toggle["INVERNO Snow Steps (seasonal)"]["when"],
+      "INVERNO (all year)" in g.cal.toggle)
+g.save_edit()
+print("SAVED", said[-1][0])
+""")
+        assert rc == 0, out
+        assert "BUTTON True" in out and "PICKED Project INVERNO.7z" in out, out
+        assert ("PARTS ['INVERNO (all year)', 'INVERNO Winter (seasonal)', "
+                "'INVERNO Snow Steps (seasonal)']") in out, out
+        assert ("SEASONAL ['winter', 'winter_snow', 'late_winter'] ['winter_snow'] False"
+                in out), out
+        assert "SAVED showinfo" in out, out
+        for part in tis.inv.PARTS:
+            assert os.path.isdir(os.path.join(d, "mods", part)), part
+        t = table(d)["TOGGLE_MODS"]
+        assert tis.inv.WINTER in t and tis.inv.STEPS in t and tis.inv.ALL_YEAR not in t, t
+    return "picked from downloads, three parts shown, unpacked, the seasonal two saved"
+
+
 def grass_fomod(d):
     """GRIP's and Homestead's shape: a pick-one group whose recommended option, "None",
     installs no files, beside a page that only says what the mod is, a pick-at-most-one

@@ -179,6 +179,81 @@ def t_the_fix_it_names_clears_it():
     return "the seasonal mod's gamedata\\particles copied into the script's mod: launched"
 
 
+# INVERNO's snowfall for RC 1.2 makes its particles through a helper of its own, inside a
+# pcall, which can't catch the engine's fatal error
+RC12 = r"""-- snowfall, its particles made through a helper as the script loads
+local function safe_particle(path)
+    local ok, obj = pcall(function() return particles_object(path) end)
+    if ok then return obj end
+    return nil
+end
+
+particles = {
+    dust  = safe_particle("inverno\\snow_dust"),
+    light = safe_particle("inverno\\snow_light"),
+}
+
+function actor_on_update()
+    local later = safe_particle("inverno\\snow_later")
+end
+"""
+NO_PARTICLE = ('! %s, in "INVERNO mechanics", makes a particle effect as a save loads that '
+           'neither the game nor any mod has: inverno\\snow_dust.' % SCRIPT)
+
+
+@case
+def t_a_script_s_own_particle_helper_counts():
+    got = season.loaded_particles(RC12)
+    assert [n for __, n in got] == ["inverno\\snow_dust", "inverno\\snow_light"], got
+    assert got[0][0] == 9, got
+    # a function that doesn't hand its parameter on is no helper; a method isn't one either
+    other = ("local function f(p) return particles_object('x\\\\y') end\n"
+             "local a = f('z\\\\w')\nlocal b = obj:safe_particle('q\\\\r')\n")
+    assert season.loaded_particles(other) == [], season.loaded_particles(other)
+    return "safe_particle(\"...\") as the script loads; inside a function, a non-helper " \
+           "and a method left out"
+
+
+@case
+def t_a_particle_no_mod_has_stops_the_launch():
+    """RC 1.2's snowfall over an older INVERNO: one particle it makes is in a mod on, the
+    other in no mod and not in the game's list. The launch stops and says what made it so;
+    with the particle in a mod, it goes ahead."""
+    with tempfile.TemporaryDirectory() as d:
+        install(d)
+        io.open(mod(d, "INVERNO mechanics", "scripts", SCRIPT), "w",
+                encoding="cp1251").write(RC12)
+        os.makedirs(mod(d, "INVERNO mechanics", "particles", "inverno"))
+        io.open(mod(d, "INVERNO mechanics", "particles", "inverno", "snow_light.pg"),
+                "w").write("[_group]\n")
+        rc, out = run(d, "apply", "--season", "winter")
+        assert rc == 1 and NO_PARTICLE in out and STOP in out, out
+        assert 'take the script out of "INVERNO mechanics"' in out, out
+        assert "snow_light" not in out and "snow_later" not in out, out
+        rc, out = run(d, "status", "--season", "winter")
+        assert rc == 0 and NO_PARTICLE in out and STOP not in out, out
+        io.open(mod(d, "INVERNO mechanics", "particles", "inverno", "snow_dust.pg"),
+                "w").write("[_group]\n")
+        rc, out = run(d, "apply", "--season", "winter")
+        assert rc == 0 and "particle effect" not in out and STOP not in out, out
+    return "inverno\\snow_dust in no mod: named and stopped; with it in a mod, launched"
+
+
+@case
+def t_without_the_game_s_list_a_name_no_mod_has_is_left_unsaid():
+    """With no particles.xr the tools can read, a name no mod has may be one of the game's
+    own, packed in its .db: nothing is said, and nothing stopped."""
+    with tempfile.TemporaryDirectory() as d:
+        install(d)
+        io.open(mod(d, "INVERNO mechanics", "scripts", SCRIPT), "w",
+                encoding="cp1251").write(RC12)
+        for m in ("Particles Pack", "Old Particles"):
+            os.remove(mod(d, m, "particles.xr"))
+        rc, out = run(d, "apply", "--season", "winter")
+        assert rc == 0 and "particle effect" not in out and STOP not in out, out
+    return "no readable particles.xr: unsaid"
+
+
 @case
 def t_a_particle_from_anywhere_the_game_reads_is_fine():
     """The names can come from a loose particles.xr that wins, a .db in a mod on, MO2's

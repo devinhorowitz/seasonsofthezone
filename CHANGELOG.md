@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+For G.A.M.M.A. 0.9.5.1 and INVERNO's December 2026 build.
+
+- **Set up INVERNO in one step.** `configure.bat`'s Seasonal mods step has **Set up
+  INVERNO...**, and the console `py _tools\configure.py inverno`. They take INVERNO's archive
+  from MO2's downloads folder and unpack it into three mods:
+  - **INVERNO (all year)**: its survival system. `play.bat` turns it on at the next launch,
+    once.
+  - **INVERNO Winter (seasonal)**: its look and ambience, on the calendar in the three
+    winters.
+  - **INVERNO Snow Steps (seasonal)**: its step sounds, on the calendar in deep winter.
+
+  Older builds' weathers, cloud and terrain shaders and puddle header are left out. This
+  replaces the README's hand split, which is still there.
+- **INVERNO's December build follows the season.** That build is winter only. Kept on all
+  year, it took the rain and the distant storms out of summer and gave the AI and lights a
+  winter day. Its season is now this mod's: summer rains and has long days, spring and autumn
+  are cold only below freezing, and the winters stay dry with short days. The Season Preset
+  below is for the November update and Fabio's scripts for RC 1.2; the December build has no
+  preset.
+- **The grade's neutral is G.A.M.M.A. 0.9.5.1's.** 0.9.5.1 retuned `Atmos_Neutral` and loads it
+  by default; the old `Atmos_Summer` and `Atmos_Winter` are gone. `Seasons_Neutral`, the grade
+  the mod restores when color and light is off and the one a season blends toward below full
+  intensity, is now 0.9.5.1's `Atmos_Neutral`. The seasons' own grades are unchanged.
+- **A particle no mod has stops the launch.** A script made for another version of its mod
+  can make a particle the game doesn't have, a fatal error as the save loads. INVERNO RC 1.2's
+  scripts over an older INVERNO did, with `inverno\snow_dust`. `play.bat` now names the
+  script and stops, when it can read the game's particle list. It also reads particles made
+  through a script's own helper, as INVERNO's `safe_particle` does, which the check had missed
+  since INVERNO 1.09.11.
+- **Snow steps and Oleh's NPC footsteps.** G.A.M.M.A. 0.9.5.1's Oleh's NPC Footstep Sounds
+  gives NPCs eight steps on earth, dirt, sand and grass. The README says to copy a snow set's
+  four as the other four, and to keep it above that mod.
 - **A .7z opens without py7zr.** Python 3.15 came out before py7zr's compiled parts were
   built for it, so on 3.15 the setup's Install py7zr failed with "Failed building wheel for
   pyppmd", and upgrading pip didn't help. Every GAMMA folder has 7-Zip, shipped with GAMMA's

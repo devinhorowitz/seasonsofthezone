@@ -69,6 +69,42 @@ function update_ambient_temperature()
 end""")
 assert PRESET_UPDATE != UPDATE
 
+# INVERNO's December 2026 build: no preset; get_effective_season() always answers 4, winter
+DECEMBER = UPDATE + "function get_effective_season() return 4, 0.0, 4 end\n"
+
+# its weather hooks, as that build has them: the season from the freezing file, cold always in
+# 4 and never in 1, else below freezing; rain zeroed after a weather is picked while cold; the
+# day's length by the season
+WEATHER_HOOKS = """
+-- stand-in for INVERNO's December weather hooks
+rain = 0.0
+function get_active_season()
+    if _G.inverno_freezing_mechanic and _G.inverno_freezing_mechanic.get_effective_season then
+        return _G.inverno_freezing_mechanic.get_effective_season()
+    end
+    return 4
+end
+function is_subzero_or_winter()
+    local season = get_active_season()
+    if season == 1 then return false end
+    if season == 4 then return true end
+    local t = (_G.inverno_freezing_mechanic and _G.inverno_freezing_mechanic.current_temperature_c) or 10.0
+    return 0.5 >= t
+end
+function get_seasonal_daylight_bounds()
+    local season = get_active_season()
+    if season == 4 then return 8.0, 17.0
+    elseif season == 3 then return 7.0, 18.5
+    elseif season == 2 or season == 5 then return 6.5, 19.5
+    end
+    return 5.5, 21.5
+end
+function select_weather()
+    rain = 0.7
+    if is_subzero_or_winter() then rain = 0.0 end
+end
+"""
+
 SNOWFALL = """
 -- stand-in for INVERNO's snowfall file
 falling = false
@@ -171,8 +207,9 @@ def world(version="update", bridge=True, inverno=True, mcm=None, units=None, mon
     by full path, INVERNO's stand-ins and the bridge. Version "1.09.11" loads its snowfall
     file under the lowercase name the game gives every script; twin adds the second copy the
     game loads when INVERNO's freezing file asks for it as Inverno_snowfall_system. Version
-    "preset" is the November 2026 update with its Season Preset. season, a Lua table, stands
-    in for sotz_api.season()."""
+    "preset" is the November 2026 update with its Season Preset; "december" is the December
+    2026 build, winter only, with its weather hooks. season, a Lua table, stands in for
+    sotz_api.season()."""
     lua, g = ta.build(units=units, **kw)
     year = int(ta._pinned(month, day)[:4])
     lua.execute(PIN % (year, month, day))
@@ -186,9 +223,12 @@ def world(version="update", bridge=True, inverno=True, mcm=None, units=None, mon
     if inverno:
         if options:
             load(OPTIONS, "project_inverno_mcm", g)
-        freezing = {"1.09": OLD, "preset": PRESET_UPDATE}.get(version, UPDATE)
+        freezing = {"1.09": OLD, "preset": PRESET_UPDATE, "december": DECEMBER}.get(version,
+                                                                                    UPDATE)
         load(freezing, "inverno_freezing_mechanic", g)
-        if version in ("1.09.11", "preset"):
+        if version == "december":
+            load(WEATHER_HOOKS, "inverno_weather_hooks", g)
+        if version in ("1.09.11", "preset", "december"):
             load(SNOWFALL_11, "inverno_snowfall_system", g)
             if twin:
                 load(SNOWFALL_11, "Inverno_snowfall_system", g)
@@ -537,6 +577,83 @@ def t_without_a_temperature_inverno_rolls_for_seasons_season():
     c = world(version="preset", bridge=False, month=7, hour=15.0, observed=None, mcm=OWN_PICK)
     assert run(c)[0] == 3.0, "control: the player's autumn"
     return "summer's own range in July"
+
+
+# INVERNO's December build: every answer goes by get_effective_season(), always 4 as it ships
+DECEMBER_YEAR = [((1, 15), "winter_snow", 4), ((3, 20), "late_winter", 5), ((4, 25), "spring", 2),
+                 ((7, 15), "summer", 1), ((10, 10), "autumn", 3), ((11, 15), "winter", 4)]
+
+
+def hooks(g):
+    """What INVERNO's December weather hooks make of now: the season, the rain left after a
+    weather is picked, and the day's length."""
+    w = g.inverno_weather_hooks
+    w.select_weather()
+    season = w.get_active_season()             # the hooks keep only the first answer
+    if isinstance(season, tuple):
+        season = season[0]
+    return season, w.rain, tuple(w.get_seasonal_daylight_bounds())
+
+
+@case
+def t_the_december_build_goes_by_seasons_season():
+    for (month, day), key, want in DECEMBER_YEAR:
+        g = world(version="december", month=month, day=day)
+        assert g.sotz_api.season().key == key, (month, day, g.sotz_api.season().key)
+        got = g.inverno_freezing_mechanic.get_effective_season()
+        assert got == (want, 0.0, want), (key, got)
+        assert hooks(g)[0] == want, (key, hooks(g))
+    for (month, day), key, _ in DECEMBER_YEAR:
+        c = world(version="december", bridge=False, month=month, day=day)
+        assert hooks(c)[0] == 4, "control: as it ships, %s" % key
+    return "summer 1, spring 2, autumn 3, the winters 4, the thaw 5"
+
+
+@case
+def t_the_december_build_rains_and_has_long_days_in_summer():
+    g = world(version="december", month=7, hour=15.0)
+    season, rain, day = hooks(g)
+    assert (season, rain, day) == (1, 0.7, (5.5, 21.5)), (season, rain, day)
+    w = world(version="december", month=1, hour=15.0)
+    assert hooks(w)[1:] == (0.0, (8.0, 17.0)), "January: dry, short days %r" % (hooks(w),)
+    c = world(version="december", bridge=False, month=7, hour=15.0)
+    assert hooks(c)[1:] == (0.0, (8.0, 17.0)), "control: a winter July %r" % (hooks(c),)
+    return "July rains, 05:30-21:30; January dry, 08:00-17:00"
+
+
+@case
+def t_the_december_build_in_the_thaw_is_cold_only_below_freezing():
+    g = world(version="december", month=3, day=20, hour=15.0, observed=MILD_DAY)
+    run(g)
+    assert hooks(g)[:2] == (5, 0.7), "a mild thaw day rains %r" % (hooks(g),)
+    f = world(version="december", month=3, day=20, hour=5.0, observed=COLD_SNAP)
+    run(f)
+    assert hooks(f)[:2] == (5, 0.0), "a cold snap in the thaw: snow, not rain %r" % (hooks(f),)
+    return "by the temperature this mod sets"
+
+
+@case
+def t_a_season_of_the_players_own_on_the_december_build():
+    snowy = world(version="december", month=7, season='{key = "frostfall", snow = 0.5}')
+    assert snowy.inverno_freezing_mechanic.get_effective_season() == (4, 0.0, 4)
+    mild = world(version="december", month=7, season='{key = "monsoon", snow = 0}')
+    assert mild.inverno_freezing_mechanic.get_effective_season() == (2, 0.0, 2)
+    return "with snow 4; without, 2"
+
+
+@case
+def t_the_december_build_as_it_ships_when_switched_off_or_unsure():
+    for path in ("seasons_zone/main/enabled", "seasons_zone/main/inverno"):
+        g = world(version="december", month=7, mcm={path: False})
+        assert hooks(g)[0] == 4, (path, hooks(g))
+    g = world(version="december", month=7)
+    g.sotz_api.season = lambda: None
+    assert hooks(g)[0] == 4, "no season to go by"
+    assert hooks(world(version="december", month=7))[0] == 1, "control: July, both on"
+    p = world(version="preset", month=7)
+    assert p.inverno_freezing_mechanic.get_effective_season is None, \
+        "a build without it gets none"
+    return "either switch off, or no season: winter, as it ships; no answer added elsewhere"
 
 
 def main_page(with_inverno):

@@ -27,6 +27,15 @@
 -- three winters winter, and a season of the player's own winter when it has snow. The value in
 -- INVERNO's options is left as the player set it, and stands again when this mod lets go.
 --
+-- The season. INVERNO's build of December 2026 has no preset: its get_effective_season() always
+-- answers 4, winter, and everything goes by that answer. Kept on all year, as the survival system
+-- is, it would take the rain and the distant storms out of every summer, and give the AI and the
+-- lights a winter day, 08:00 to 17:00. While this mod drives INVERNO, that answer is this mod's
+-- season on INVERNO's own scale: 1 is never cold and has the long day, 4 is always cold and has
+-- the short one, and 2, 3 and 5 are cold only below freezing. So summer is 1, spring 2, autumn 3,
+-- the two snowy winters 4 and the thaw 5; a season of the player's own is 4 when it has snow,
+-- else 2.
+--
 -- When this mod can't say, INVERNO's own value stands: a gate that doesn't know returns nil.
 
 local ON_MS = 1000
@@ -100,6 +109,38 @@ local function season_preset()
     end
     preset_cached = p
     return p
+end
+
+-- The season on the scale of INVERNO's December build, for its get_effective_season()
+local EFFECTIVE = {summer = 1, spring = 2, autumn = 3, winter = 4, winter_snow = 4,
+                   late_winter = 5}
+local effective_cached, effective_until = nil, -1
+
+-- read once a second like the switches; nil when this mod can't say
+local function effective_season()
+    local tg = time_global()
+    if tg < effective_until then return effective_cached end
+    effective_until = tg + ON_MS
+    local s = sotz_api.season()
+    local e = nil
+    if s and s.key then
+        e = EFFECTIVE[s.key]
+        if e == nil then e = (s.snow or 0) > 0 and 4 or 2 end
+    end
+    effective_cached = e
+    return e
+end
+
+-- INVERNO's weather hooks, footsteps and snowfall all ask the freezing file's
+-- get_effective_season() by name, so the one in its table is the one that runs. Its other two
+-- answers, unused in that build, follow the first.
+local function pin_season(mech)
+    local own = mech.get_effective_season
+    mech.get_effective_season = function(...)
+        local e = on() and effective_season()
+        if not e then return own(...) end
+        return e, 0.0, e
+    end
 end
 
 -- INVERNO is here: its options, which every file of it reads
@@ -218,6 +259,9 @@ function on_game_start()
         else
             gates.enable_inverno_mechanics = freezing_day
         end
+    end
+    if mech and type(mech.get_effective_season) == "function" then
+        pin_season(mech)
     end
     gate_options(project_inverno_mcm, gates, {season_mode = season_preset})
     if not snowfall then

@@ -1838,6 +1838,19 @@ msgstr "Если так и задумано, всё в порядке; если 
 
 #: season.py
 #, python-format
+msgid "%(script)s, in \"%(mod)s\", makes a particle effect as a save loads that neither the game nor any mod has: %(names)s. The game crashes on it (\"Particle effect or group doesn't exist\")."
+msgid_plural "%(script)s, in \"%(mod)s\", makes %(n)d particle effects as a save loads that neither the game nor any mod has: %(names)s. The game crashes on the first (\"Particle effect or group doesn't exist\")."
+msgstr[0] "Скрипт %(script)s из мода \"%(mod)s\" при загрузке сохранения создаёт %(n)d эффект частиц, которого нет ни в игре, ни в одном моде: %(names)s. Игра на нём вылетает (\"Particle effect or group doesn't exist\")."
+msgstr[1] "Скрипт %(script)s из мода \"%(mod)s\" при загрузке сохранения создаёт %(n)d эффекта частиц, которых нет ни в игре, ни в одном моде: %(names)s. Игра вылетает на первом же из них (\"Particle effect or group doesn't exist\")."
+msgstr[2] "Скрипт %(script)s из мода \"%(mod)s\" при загрузке сохранения создаёт %(n)d эффектов частиц, которых нет ни в игре, ни в одном моде: %(names)s. Игра вылетает на первом же из них (\"Particle effect or group doesn't exist\")."
+
+#: season.py
+#, python-format
+msgid "A script made for another version of its mod does this. Install the version of the mod the script was made for, or take the script out of \"%s\"."
+msgstr "Так бывает со скриптом, сделанным для другой версии своего мода. Установите ту версию мода, для которой сделан скрипт, или уберите скрипт из \"%s\"."
+
+#: season.py
+#, python-format
 msgid "%(script)s, in \"%(mod)s\", makes a particle effect as a save loads that only mods off for this launch have: %(names)s. The game crashes on it (\"Particle effect or group doesn't exist\")."
 msgid_plural "%(script)s, in \"%(mod)s\", makes %(n)d particle effects as a save loads that only mods off for this launch have: %(names)s. The game crashes on the first (\"Particle effect or group doesn't exist\")."
 msgstr[0] "Скрипт %(script)s из мода \"%(mod)s\" при загрузке сохранения создаёт %(n)d эффект частиц, который есть только в модах, выключенных для этого запуска: %(names)s. Игра на нём вылетает (\"Particle effect or group doesn't exist\")."
@@ -4132,6 +4145,76 @@ msgid "MO2's overwrite folder wins over every mod, so the weathers in it rain in
 msgstr "Папка overwrite в MO2 перекрывает все моды, поэтому погоды в ней дают дождь и зимой. Перенесите их в отдельный мод в MO2."
 
 #: configure.py
+msgid "on all year: its survival system, which puts items into saves"
+msgstr "включён весь год: его система выживания, которая добавляет предметы в сохранения"
+
+#: configure.py
+#, python-format
+msgid "on in %s: its textures, terrain and winter ambience"
+msgstr "включён (%s): его текстуры, ландшафт и зимние фоновые звуки"
+
+#: configure.py
+#, python-format
+msgid "on in %s: its snow steps"
+msgstr "включён (%s): его снежные шаги"
+
+#: configure.py
+#, python-format
+msgid "Left out: %(n)d file, %(files)s, which would take the place of your weather or shader mods' all winter."
+msgid_plural "Left out: %(n)d files, %(files)s and the like, which would take the place of your weather or shader mods' all winter."
+msgstr[0] "Не взят %(n)d файл, %(files)s: всю зиму он подменял бы файлы ваших модов погоды или шейдеров."
+msgstr[1] "Не взято %(n)d файла, %(files)s и подобные: всю зиму они подменяли бы файлы ваших модов погоды или шейдеров."
+msgstr[2] "Не взято %(n)d файлов, %(files)s и подобные: всю зиму они подменяли бы файлы ваших модов погоды или шейдеров."
+
+#: configure.py guide.py mod_install.py
+#, python-format
+msgid "%.1f GB"
+msgstr "%.1f ГБ"
+
+#: configure.py guide.py mod_install.py
+#, python-format
+msgid "%d MB"
+msgstr "%d МБ"
+
+#: configure.py
+msgid "No archive with INVERNO in its name is in MO2's downloads folder. Name INVERNO's archive in quotes:"
+msgstr "В папке загрузок MO2 нет архива с INVERNO в названии. Укажите архив INVERNO в кавычках:"
+
+#: configure.py
+#, python-format
+msgid "%s isn't there."
+msgstr "%s не найден."
+
+#: configure.py
+#, python-format
+msgid "%s, set up as Seasons runs INVERNO:"
+msgstr "%s — так, как Seasons запускает INVERNO:"
+
+#: configure.py guide.py inverno_setup.py
+#, python-format
+msgid "INVERNO is set up already: %s. To set it up again, from a newer archive, remove those mods in MO2 first."
+msgstr "INVERNO уже установлен: %s. Чтобы установить его заново, из более нового архива, сначала удалите эти моды в MO2."
+
+#: configure.py
+msgid "To set it up:"
+msgstr "Чтобы установить:"
+
+#: configure.py
+#, python-format
+msgid "unpacking... %d%%"
+msgstr "распаковка... %d%%"
+
+#: configure.py guide.py
+#, python-format
+msgid "\"%s\" goes on at the next launch, and stays on. Turn off any other INVERNO mod in MO2, and take it out of the calendar."
+msgstr "\"%s\" включится при следующем запуске и останется включённым. Выключите в MO2 любой другой мод INVERNO и уберите его из календаря."
+
+#: configure.py
+#, python-format
+msgid "\"%s\" in MO2's list is INVERNO too."
+msgstr "\"%s\" в списке MO2 — тоже INVERNO."
+
+#: configure.py
 msgid "Give --build or --off, not both."
 msgstr "Укажите --build или --off, но не то и другое сразу."
 
@@ -6324,6 +6407,18 @@ msgid "take it off the calendar and disable it in MO2"
 msgstr "убрать его из календаря и выключить в MO2"
 
 #: configure.py
+msgid "set up Project INVERNO from its archive as Seasons runs it: its survival system on all year, its look and snow steps in the winters"
+msgstr "установить Project INVERNO из его архива так, как его запускает Seasons: система выживания включена весь год, вид и снежные шаги — зимой"
+
+#: configure.py
+msgid "INVERNO's archive; by default the newest in MO2's downloads folder with INVERNO in its name"
+msgstr "архив INVERNO; по умолчанию самый новый в папке загрузок MO2 с INVERNO в названии"
+
+#: configure.py
+msgid "unpack it into its three mods and put the seasonal two on the calendar"
+msgstr "распаковать его в три мода и поставить два сезонных в календарь"
+
+#: configure.py
 msgid "copy the tools from the mod's folder into the GAMMA folder, or update them there; configure.bat does this when opened from the mod's folder"
 msgstr "скопировать инструменты из папки мода в папку GAMMA или обновить их там; configure.bat делает это сам, если открыт из папки мода"
 
@@ -6561,6 +6656,10 @@ msgid "Install one from an archive..."
 msgstr "Установить из архива..."
 
 #: guide.py
+msgid "Set up INVERNO..."
+msgstr "Установить INVERNO..."
+
+#: guide.py
 msgid "Found in your GAMMA and downloads folders, not installed yet"
 msgstr "Найдены в папке GAMMA и папке загрузок, ещё не установлены"
 
@@ -6575,6 +6674,10 @@ msgstr "Установка мода из архива"
 #: guide.py
 msgid "Mod archives"
 msgstr "Архивы модов"
+
+#: guide.py
+msgid "Set up INVERNO from its archive"
+msgstr "Установка INVERNO из архива"
 
 #: guide.py
 #, python-format
@@ -7143,11 +7246,30 @@ msgstr "Файлы мода %s"
 msgid "Right for a recolor, a fix or an add-on made for the other one."
 msgstr "Подходит для перекраски, исправления или дополнения, сделанного для другого мода."
 
+#: guide.py
+msgctxt "dialog title"
+msgid "Set up INVERNO"
+msgstr "Установка INVERNO"
+
 #. %(error)s is what went wrong, as the system says it
 #: guide.py
 #, python-format
 msgid "%(archive)s can't be read: %(error)s"
 msgstr "Не удаётся прочитать %(archive)s: %(error)s"
+
+#. %s is the archive's file name
+#: guide.py
+#, python-format
+msgid "%s, as Seasons runs INVERNO:"
+msgstr "%s — так, как Seasons запускает INVERNO:"
+
+#: guide.py
+msgid "Set up"
+msgstr "Установить"
+
+#: guide.py
+msgid "Unpacking..."
+msgstr "Распаковка..."
 
 #: guide.py
 msgctxt "dialog title"
@@ -7203,16 +7325,6 @@ msgstr "%(file)s  пойдёт в  %(dest)s"
 #: guide.py
 msgid "Installing..."
 msgstr "Установка..."
-
-#: guide.py mod_install.py
-#, python-format
-msgid "%.1f GB"
-msgstr "%.1f ГБ"
-
-#: guide.py mod_install.py
-#, python-format
-msgid "%d MB"
-msgstr "%d МБ"
 
 #: installer.py
 #, python-format
@@ -8003,6 +8115,11 @@ msgstr "ЯСНО"
 msgctxt "the barometer's face"
 msgid "DRY"
 msgstr "СУШЬ"
+
+#: inverno_setup.py
+#, python-format
+msgid "%s isn't Project INVERNO's base module: it has no INVERNO scripts."
+msgstr "%s — не базовый модуль Project INVERNO: в нём нет скриптов INVERNO."
 
 #~ msgid "play.bat keeps each checked mod just below the mod it wins over in MO2's left pane, so the game uses its files, and moves one there when it isn't."
 #~ msgstr "play.bat держит каждый отмеченный мод сразу под модом, который он перекрывает, в левой панели MO2, чтобы игра использовала его файлы, и перемещает его туда, если он стоит не там."

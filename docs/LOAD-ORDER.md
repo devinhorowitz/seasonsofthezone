@@ -90,7 +90,7 @@ What each wins over on the reference install:
 | Winter PDA Maps | `INVERNO Partly Snowy` | Wins over both INVERNO mods: INVERNO ships its own `textures/ui/ui_global_map.dds` and is on in the same seasons. |
 | PanceRide Summer / Autumn | `388- Aydins …` | Shares no file with 388. It works because 388 wins over Atmospherics, SSS 24 and the Aydin base pack. |
 | Winter Loading Screens | `282- GAMMA Loading Screens` | 132 `textures/intro` files. |
-| Winter Footsteps | `MovementSFX 2026.09.27 - oleh5230` | Wins over every footstep mod. Oleh's MovementSFX, kept above GAMMA's own sound mods, ships 24 of the same player step sounds. |
+| Winter Footsteps | `MovementSFX 2026.09.27 - oleh5230` | Wins over every footstep mod. Oleh's MovementSFX, kept above GAMMA's own sound mods, ships 24 of the same player step sounds. On G.A.M.M.A. 0.9.5.1 the highest is Oleh's NPC Footstep Sounds, which shares 12 NPC step names with it: anchor it above that one. |
 | SSS24 ICE Module | `190- Screen Space Shaders 24` | 15 shared water shaders; above SSS it also wins `gamemtl.xr` over G.A.M.M.A. Footsteps. |
 | Swamp Ground Fog | `Atmospherics 2.69 RC7.3 hotfix SSS24` | Shares nothing; it is there only to keep it with the weather mods. |
 

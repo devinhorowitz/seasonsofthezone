@@ -1517,6 +1517,29 @@ def t_the_grade_goes_back_to_neutral_when_it_is_let_go():
     return "neutral at the load after the menu and with color and light off; left alone after"
 
 
+# G.A.M.M.A. 0.9.5.1's Atmos_Neutral, which its user.ltx loads: the grade the mod gives back
+ATMOS_NEUTRAL_0951 = {"r__color_grading": (0.1, 0.1, 0.1), "r__saturation": (1.0,),
+                      "r__gamma": (1.0,), "r__exposure": (1.0,), "r2_sun_lumscale": (2.4,),
+                      "r2_sun_lumscale_hemi": (1.0,), "r2_sun_lumscale_amb": (1.1,),
+                      "r2_tonemap_adaptation": (3.5,), "r2_tonemap_lowlum": (0.45,),
+                      "r2_tonemap_middlegray": (2.0,), "ssfx_hud_hemi": (0.05,),
+                      "r2_sunshafts_value": (0.5,)}
+
+
+@case
+def t_the_neutral_it_gives_back_is_gamma_0_9_5_1_s():
+    """0.9.5.1 retuned Atmos_Neutral and loads it by default; the old one, grading 0.7 and
+    exposure 0.8, is no longer G.A.M.M.A.'s look."""
+    console, options = {}, {}
+    in_play(mcm={}, console=console, options=options)
+    in_play(mcm={"seasons_zone/main/enabled": False}, console=console, options=options)
+    for name, want in ATMOS_NEUTRAL_0951.items():
+        got = tuple(float(x) for x in re.findall(r"-?\d+\.?\d*", str(console.get(name))))
+        assert got and all(abs(a - b) < 1e-3 for a, b in zip(got, want)) \
+            and len(got) == len(want), (name, console.get(name), want)
+    return "%d grade keys, each 0.9.5.1's" % len(ATMOS_NEUTRAL_0951)
+
+
 @case
 def t_the_light_follows_the_zone_s_day_after_a_sleep():
     """On the game's clock a sleep can carry the Zone past a turn. The PDA, the LUT and the

@@ -70,11 +70,14 @@ GRADE = {
                         tonemap_middlegray=1.15, hud_hemi=0.14, sunshafts_value=0.55),
 }
 
-# GAMMA's stock grade: what intensity 0 renders.
-NEUTRAL_GRADE = dict(grade_r=0.7, grade_g=0.7, grade_b=0.7, saturation=1.0, gamma=1.0,
-                     exposure=0.8, sun_lumscale=2.05, sun_lumscale_hemi=0.75,
-                     sun_lumscale_amb=0.65, tonemap_adaptation=3.0, tonemap_lowlum=0.21,
-                     tonemap_middlegray=1.1, hud_hemi=0.14, sunshafts_value=0.55)
+# GAMMA's stock grade: what intensity 0 renders, and what the grade goes back to when this
+# mod lets go of it. G.A.M.M.A. 0.9.5.1's Atmos_Neutral, which its user.ltx loads; until
+# 0.9.5.1 the stock grade was Atmos_Summer, and Atmos_Neutral was 0.7 / 0.8 / 2.05 / 0.75 /
+# 0.65 / 3.0 / 0.21 / 1.1 / 0.14 / 0.55.
+NEUTRAL_GRADE = dict(grade_r=0.1, grade_g=0.1, grade_b=0.1, saturation=1.0, gamma=1.0,
+                     exposure=1.0, sun_lumscale=2.4, sun_lumscale_hemi=1.0,
+                     sun_lumscale_amb=1.1, tonemap_adaptation=3.5, tonemap_lowlum=0.45,
+                     tonemap_middlegray=2.0, hud_hemi=0.05, sunshafts_value=0.5)
 
 # sss_int is sun-through-a-leaf: high on thin spring growth, near zero on bare branches.
 # Specular rises in winter (wet, icy) and falls in dry summer.
