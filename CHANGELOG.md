@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.13.1 — 2026-12-22
+
+For INVERNO's two December 2026 builds: 1.11, the full version, which needs Atmospherics off,
+and the one for Atmospherics.
+
+- **INVERNO 1.11 follows the season.** 2.13.0 gave it autumn's colors in spring and spring's
+  in late winter, and took the rain out of autumn. Each season now has the 1.11 season that
+  matches it, and 1.11's own picture settings change with it. The build for Atmospherics
+  looks the same as before; only the day the AI and the lights go by is 90 minutes longer in
+  autumn and 90 minutes shorter in late winter.
+- **The log stays quiet with INVERNO's December builds.** In the winters, 2.13.0 asked them
+  on every frame for a fog option they no longer have, and MCM wrote a line to the log each
+  time.
+- **Set up INVERNO says which INVERNO it takes.** Given one that comes with an installer, it
+  now names it, says which one it does set up, and leaves the other to MO2. In the console it
+  passes over such an archive when an older one in the downloads folder can be set up.
+- **The README covers INVERNO 1.11**: how to run it with this mod, and which seasonal mods to
+  take off the calendar.
+
 ## 2.13.0 — 2026-12-22
 
 For G.A.M.M.A. 0.9.5.1 and INVERNO's December 2026 build.
