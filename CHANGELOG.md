@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.14.0 — 2026-12-22
+
+For LUT packs that stack several LUTs in one file.
+
+- **A season can take one LUT from an all-in-one pack.** Seasonal LUTs used to refuse a file
+  that holds more than one. Each LUT in it is now in the list, by the name its pack gives it
+  or by its number, in `configure.bat` and in `configure.py lut`. The README suggests one of
+  iamfuzzeh's Amateur Hour LUTs for each season. LUTs already set stay as they are.
+
 ## 2.13.1 — 2026-12-22
 
 For INVERNO's two December 2026 builds: 1.11, the full version, which needs Atmospherics off,
