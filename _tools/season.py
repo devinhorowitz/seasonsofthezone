@@ -493,7 +493,8 @@ SPELLS = {} if SPELLS is None else SPELLS
 # its value for what is on that day, or its "else".
 MCM_SETTINGS = getattr(_cfg, "MCM_SETTINGS", None)
 MCM_SETTINGS = {} if MCM_SETTINGS is None else MCM_SETTINGS
-# Seasonal LUTs, {season: (source, option, percent)}: the season's color grade moved from
+# Seasonal LUTs, {season: (source, option, percent)}, with the LUT's number after them for a
+# pack that holds several in one atlas: the season's color grade moved from
 # the game's LUT toward one the player downloaded, by `percent`. See "seasonal LUTs" below.
 SEASON_LUTS = getattr(_cfg, "SEASON_LUTS", None)
 SEASON_LUTS = {} if SEASON_LUTS is None else SEASON_LUTS
@@ -895,6 +896,17 @@ def config_problems(toggle_mods, layout, sound_src, periods, events, calendar=No
     return problems
 
 
+def lut_spec(spec):
+    """(source, option, percent, number) of a SEASON_LUTS entry; the number is None when the
+    entry has none, as for a pack whose atlas holds one LUT."""
+    return tuple(spec) if len(spec) == 4 else tuple(spec) + (None,)
+
+
+def lut_entry(source, option, percent, number=None):
+    """A SEASON_LUTS entry as the tools write it, without a number it doesn't have."""
+    return (source, option, percent) + (() if number is None else (number,))
+
+
 def lut_problems(luts):
     """What is wrong with a SEASON_LUTS table, one sentence each."""
     if not isinstance(luts, dict):
@@ -908,14 +920,15 @@ def lut_problems(luts):
             out.append(where + ": " + _("a LUT is for one of the six seasons: %s.")
                        % ", ".join(_q(s) for s in SEASONS))
             continue
-        if not isinstance(spec, (tuple, list)) or len(spec) != 3:
+        if not isinstance(spec, (tuple, list)) or len(spec) not in (3, 4):
             # translators: follows an entry, like PERIODS['x'], which stays English
             out.append(where + " " + _("must be (source, option, percent): an archive in "
                                        "MO2's downloads folder or a mod's folder in MO2, the "
                                        "folder in it that holds gamedata or None, and a "
-                                       "whole number from 1 to 100."))
+                                       "whole number from 1 to 100. A pack with several LUTs "
+                                       "in one file takes a fourth: the LUT's number, from 0."))
             continue
-        source, option, percent = spec
+        source, option, percent, number = lut_spec(spec)
         if not isinstance(source, str) or not source.strip() or _folder_problem(source):
             out.append(where + ": " + _("the source is an archive's file name or a mod's folder "
                                         "name, in quotes."))
@@ -928,6 +941,10 @@ def lut_problems(luts):
         if isinstance(percent, bool) or not isinstance(percent, int) or not 1 <= percent <= 100:
             out.append(where + ": " + _("the percent is a whole number from 1 to 100: how far "
                                         "the season's grade moves toward the LUT."))
+        if number is not None and (isinstance(number, bool) or not isinstance(number, int)
+                                   or number < 0):
+            out.append(where + ": " + _("the LUT's number is a whole number from 0: which LUT, "
+                                        "in a pack with several in one file."))
     return out
 
 
@@ -2916,7 +2933,9 @@ def soundscape_signature():
 # SEASON_LUTS moves a season's grade from the LUT the game has today toward a LUT the
 # player downloaded, by a share: {season: (source, option, percent)}. The source is an
 # archive in MO2's downloads folder or a mod's folder in MO2; the option is the folder in
-# it that holds gamedata, None when gamedata is at the top. season.py builds the mod
+# it that holds gamedata, None when gamedata is at the top. A pack can also stack several
+# LUTs in one atlas, as Amateur Hour LUTs' All in One does; its entry has a fourth value, the
+# LUT's number, from 0, as ssfx_lut and the pack's own notes count them. season.py builds the mod
 # "Seasonal LUT" from them: an atlas with today's groups first, as they are, then for each
 # season with a LUT its mix with each group the levels use; the header that lets two groups
 # mix; and configs/seasons_lut.ltx, which tells sotz_lut.script which group is which. The
@@ -2935,6 +2954,7 @@ LUT_LIST_CACHE = os.path.join(ROOT, "_baseline", "season-lut-sources.json")
 LUT_SCRIPT = ("scripts", "ssfx_lut.script")     # Atmospherics': the group each level loads
 LUT_MOST = 256                          # groups an atlas can hold: D3D11's 16384 rows
 _LUT_TAIL = "gamedata/textures/shaders/lut_atlas.dds"
+_LUT_TUNER = "gamedata/configs/rtlt_luts/"      # Galaxy's Real-time Light Tuning: LUT names
 _TEXEL = (2, 1, 0, 3)                   # red, green, blue, alpha in a texel we write: B G R A
 _LUT_HEADER_TEXT = (
     "// [ SETTINGS ] [ LUT ]  Seasonal LUT, written by Seasons of the Zone's season.py\r\n"
@@ -3225,6 +3245,26 @@ def lut_apply(np, group, rgb):
     return plane(b0) * (1.0 - fb) + plane(b1) * fb
 
 
+def lut_fault(season, source, option, number, n):
+    """Why an entry can't take its LUT from an atlas of `n` LUTs, a sentence, or None. `n` is
+    0 for a file that isn't an atlas these tools read."""
+    words = {"season": season_label(season), "name": lut_name(source, option), "n": n,
+             "last": n - 1, "number": number}
+    if not n:
+        return _("%(season)s's LUT, %(name)s, is not a LUT these tools read (an atlas 4096 "
+                 "texels wide, 64 rows a LUT).") % words
+    if number is None:
+        # translators: %(n)d is 2 or more; the numbers run from 0 to %(last)d
+        return None if n == 1 else _(
+            "%(season)s's LUT: %(name)s holds %(n)d LUTs in one file. Pick one in "
+            "configure.bat, or give its number, 0 to %(last)d, as the entry's fourth value."
+        ) % words
+    if number >= n:
+        return _("%(season)s's LUT: %(name)s has no LUT number %(number)d. Its numbers run "
+                 "from 0 to %(last)d.") % words
+    return None
+
+
 def lut_preview(luts, accents, on_packs, np=None):
     """What configure.bat's preview shows for a setup it holds, saved or not: {"base": the
     mod whose LUT the game uses, "group": the group most levels use, "game": that LUT,
@@ -3252,8 +3292,8 @@ def lut_preview(luts, accents, on_packs, np=None):
     for season in SEASONS:
         pack, label, why = None, None, None
         if season in luts:
-            source, option, percent = luts[season]
-            label = "%s %d%%" % (lut_name(source, option), percent)
+            source, option, percent, number = lut_spec(luts[season])
+            label = "%s %d%%" % (lut_name(source, option, number), percent)
             try:
                 path, member, __, ___ = _lut_source(source, option)
                 try:
@@ -3261,11 +3301,9 @@ def lut_preview(luts, accents, on_packs, np=None):
                 except Exception:               # a damaged archive, or no py7zr or rarfile
                     raise LutError(_("%s could not be read") % source)
                 src = lut_atlas(data)
-                if len(src) != 1:
-                    why = _("%(season)s's LUT, %(name)s, is not one LUT (a 4096 x 64 atlas).") % {
-                        "season": season_label(season), "name": lut_name(source, option)}
-                else:
-                    pack = src[0]
+                why = lut_fault(season, source, option, number, len(src))
+                if not why:
+                    pack = src[number or 0]
             except LutError as e:
                 why = _("%(season)s's LUT: %(why)s.") % {"season": season_label(season),
                                                          "why": e}
@@ -3352,46 +3390,181 @@ def _file_groups(path):
         return 0
 
 
-def lut_choices():
-    """The LUTs SEASON_LUTS can name, [(source, option, LUTs in it)]: archives in MO2's
-    downloads folder, then mod folders, each in name order. An option is None when gamedata
-    is at the top. An archive's listing is cached by its name, size and time; one that can't
-    be read is not, so it is read once py7zr or rarfile is in (lut_needs says which)."""
+def _lut_text(data):
+    """A pack's script or ltx as text: UTF-8, else the game's Cyrillic code page."""
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1251", "replace")
+
+
+def _lut_called(name):
+    """A LUT's name as a pack wrote it, fit for a label and the ltx the game reads: no
+    control characters, comment marks or quotes, one line, 48 characters at most."""
+    return " ".join(re.sub(r'[\x00-\x1f;"=\[\]]|//+', " ", name).split())[:48].strip()
+
+
+def _stack_names(n, size, script, infos):
+    """The names of an atlas's `n` LUTs, None for each without one. A pack names them in the
+    ssfx_lut.script beside its atlas, a comment a LUT ("-- group 3 <- Sullen"), or in an info
+    file for Galaxy's Real-time Light Tuning: a section whose fingerprint starts with the
+    atlas's `size` in bytes, with the names in order under `looks`. A name given twice keeps
+    its number, so each can be picked."""
+    names = [None] * n
+    for text in infos:
+        for part in re.split(r"(?m)^[ \t]*\[", text)[1:]:
+            looks = re.search(r"(?m)^[ \t]*looks[ \t]*=(.*)$", part)
+            mark = re.search(r"(?m)^[ \t]*fingerprint[ \t]*=[ \t]*(\d+):", part)
+            got = [_lut_called(w) for w in looks.group(1).split(",")] if looks else []
+            if mark and int(mark.group(1)) == size and len(got) == n:
+                names = [w or None for w in got]
+    for m in re.finditer(r"(?im)^[ \t]*--+[ \t]*group[ \t]*(\d+)[ \t]*(?:<?[-=]+>?|:)[ \t]*"
+                         r"(\S[^\r\n]*)", script):
+        if int(m.group(1)) < n and _lut_called(m.group(2)):
+            names[int(m.group(1))] = _lut_called(m.group(2))
+    folded = [w.casefold() if w else None for w in names]
+    return ["%s #%d" % (w, i) if w and folded.count(w.casefold()) > 1 else w
+            for i, w in enumerate(names)]
+
+
+def _archive_luts(name, cache):
+    """(key, [[option, LUTs in it, names]]) of an archive in MO2's downloads folder: each LUT
+    atlas in it, with its LUTs' names when it holds several. The list is None when the
+    archive can't be read, and the key None when a part couldn't, so it is looked in again
+    next time. `cache` is LUT_LIST_CACHE's, by the archive's name, size and time."""
+    path = os.path.join(DOWNLOADS, name)
+    st = os.stat(path)
+    # "names": an older version's key had no names in its list, and it can't read this one
+    key = "%s|%d|%d|names" % (name, st.st_size, int(st.st_mtime))
+    if isinstance(cache.get(key), list):
+        return key, cache[key]
+    listing = _archive_listing(path)
+    if listing is None:
+        return None, None
+    found, members = [], {m.replace("\\", "/").lower(): m for m, size in listing}
+    for member, size in listing:
+        option = _lut_option(member)
+        if option is None:
+            continue
+        n, names = _groups_by_size(size), []
+        if n > 1:
+            # several: the header says how many, as 4 LUTs at 24 bits are 3 at 32 by size
+            try:
+                n = lut_groups(_lut_read(path, member)) or 0
+                beside = (option + "/" if option else "") + "gamedata/" + "/".join(LUT_SCRIPT)
+                script = members.get(beside.lower())
+                names = _stack_names(n, size, _lut_text(_lut_read(path, script)) if script
+                                     else "", [_lut_text(_lut_read(path, m))
+                                               for low, m in sorted(members.items())
+                                               if _LUT_TUNER in low and low.endswith(".ltx")])
+            except Exception:                   # damaged, or its reader's own errors
+                n, names, key = 0, [], None
+        found.append([option, n, names])
+    return key, found
+
+
+def _mod_luts(mod, option=None):
+    """(LUTs in it, names) of a mod folder's atlas, as _archive_luts gives them."""
+    root = os.path.join(MODS, mod, *([option] if option else []) + ["gamedata"])
+    path = os.path.join(root, *LUT_ATLAS)
+    n = _file_groups(path)
+    if n < 2:
+        return n, []
+
+    def text(p):
+        try:
+            return _lut_text(io.open(p, "rb").read())
+        except OSError:
+            return ""
+    tuner = os.path.join(root, "configs", "rtlt_luts")
+    infos = sorted(os.listdir(tuner)) if os.path.isdir(tuner) else []
+    return n, _stack_names(n, os.path.getsize(path), text(os.path.join(root, *LUT_SCRIPT)),
+                           [text(os.path.join(tuner, f)) for f in infos
+                            if f.lower().endswith(".ltx")])
+
+
+def _lut_cache():
     try:
         cache = json.loads(io.open(LUT_LIST_CACHE, encoding="utf-8").read())
     except (OSError, ValueError):
         cache = {}
-    keep, out = {}, []
-    names = sorted(os.listdir(DOWNLOADS), key=str.lower) if os.path.isdir(DOWNLOADS) else []
-    for f in names:
-        p = os.path.join(DOWNLOADS, f)
-        if not f.lower().endswith(LUT_ARCHIVES) or not os.path.isfile(p):
-            continue
-        st = os.stat(p)
-        key = "%s|%d|%d" % (f, st.st_size, int(st.st_mtime))
-        found = cache.get(key)
-        if not isinstance(found, list):
-            listing = _archive_listing(p)
-            if listing is None:
-                continue
-            found = []
-            for name, size in listing:
-                opt = _lut_option(name)
-                if opt is not None:
-                    found.append([opt, _groups_by_size(size)])
-        keep[key] = found
-        for opt, n in sorted(found, key=lambda e: e[0].lower()):
-            out.append((f, opt or None, n))
-    for mod in sorted(os.listdir(MODS), key=str.lower) if os.path.isdir(MODS) else []:
-        p = os.path.join(MODS, mod, "gamedata", *LUT_ATLAS)
-        if mod != LUT_MOD and os.path.isfile(p):
-            out.append((mod, None, _file_groups(p)))
-    if keep != cache:
+    return cache if isinstance(cache, dict) else {}
+
+
+def _lut_cache_save(cache):
+    try:
+        os.makedirs(os.path.dirname(LUT_LIST_CACHE), exist_ok=True)
+        io.open(LUT_LIST_CACHE, "w", encoding="utf-8").write(json.dumps(cache, indent=1))
+    except OSError:
+        pass
+
+
+_LUT_STACKS = {}
+
+
+def lut_stack(source, option):
+    """(LUTs in it, names) of the atlas an entry names, looked up once a run; (0, []) when it
+    isn't there or can't be read."""
+    key = (source, option)
+    if key not in _LUT_STACKS:
+        got = 0, []
         try:
-            os.makedirs(os.path.dirname(LUT_LIST_CACHE), exist_ok=True)
-            io.open(LUT_LIST_CACHE, "w", encoding="utf-8").write(json.dumps(keep, indent=1))
+            if source.lower().endswith(LUT_ARCHIVES):
+                want = (option or "").replace("\\", "/").strip("/").lower()
+                cache = _lut_cache()
+                known, found = _archive_luts(source, cache)
+                if known and known not in cache:
+                    _lut_cache_save(dict(cache, **{known: found}))
+                got = next(((n, names) for opt, n, names in found or []
+                            if opt.lower() == want), got)
+            else:
+                got = _mod_luts(source, option)
         except OSError:
             pass
+        _LUT_STACKS[key] = got
+    return _LUT_STACKS[key]
+
+
+def lut_choices():
+    """The LUTs SEASON_LUTS can name, [(source, option, number, name)]: archives in MO2's
+    downloads folder, then mod folders, each in name order. An option is None when gamedata
+    is at the top, a number None when the atlas holds one LUT. Of a pack that has a LUT both
+    on its own and in an atlas of several, the one on its own is listed. The game's own atlas
+    of several, G.A.M.M.A.'s, is left out unless its LUTs have names: it is what the seasons
+    are built on. An archive's listing is cached; one that can't be read is not, so it is read
+    once py7zr or rarfile is in (lut_needs says which)."""
+    cache, keep, out = _lut_cache(), {}, []
+    _LUT_STACKS.clear()
+
+    def add(source, found):
+        alone = {lut_name(source, opt).casefold() for opt, n, names in found if n == 1}
+        for opt, n, names in found:
+            if n == 1:
+                out.append((source, opt, None, lut_name(source, opt)))
+            for i in range(n if n > 1 else 0):
+                name = names[i] or "%s #%d" % (lut_name(source, opt), i)
+                if name.casefold() not in alone:
+                    out.append((source, opt, i, name))
+
+    names = sorted(os.listdir(DOWNLOADS), key=str.lower) if os.path.isdir(DOWNLOADS) else []
+    for f in names:
+        if not f.lower().endswith(LUT_ARCHIVES) or not os.path.isfile(os.path.join(DOWNLOADS, f)):
+            continue
+        key, found = _archive_luts(f, cache)
+        if found is None:
+            continue
+        if key:
+            keep[key] = found
+        add(f, [(opt or None, n, names) for opt, n, names in
+                sorted(found, key=lambda e: e[0].lower())])
+    base = lut_base()
+    for mod in sorted(os.listdir(MODS), key=str.lower) if os.path.isdir(MODS) else []:
+        if mod != LUT_MOD and os.path.isfile(os.path.join(MODS, mod, "gamedata", *LUT_ATLAS)):
+            n, names = _mod_luts(mod)
+            if n < 2 or any(names) or not base or mod != base[0]:
+                add(mod, [(None, n, names)])
+    if keep != cache:
+        _lut_cache_save(keep)
     return out
 
 
@@ -3421,9 +3594,14 @@ def lut_needs():
     return out
 
 
-def lut_name(source, option):
+def lut_name(source, option, number=None):
     """A LUT as the player knows it: its option folder's last part, or the source with no
-    archive extension, without a leading "LUT - "."""
+    archive extension, without a leading "LUT - ". One of several in an atlas goes by the
+    name its pack gives it, else by that and its number: "AIO #3"."""
+    if number is not None:
+        names = lut_stack(source, option)[1]
+        return (names[number] if number < len(names) else None) or (
+            "%s #%d" % (lut_name(source, option), number))
     name = (option or "").replace("\\", "/").rstrip("/").split("/")[-1] or source
     if name.lower().endswith(LUT_ARCHIVES):
         name = name.rsplit(".", 1)[0]
@@ -3557,7 +3735,7 @@ def lut_plan_now(refresh=False):
 def lut_plan():
     """What SEASON_LUTS asks for, against what is built: a dict with "state" - "none" (no
     LUT asked for), "blocked" (see "problems"), "built" or "stale" (to be built) -, "base",
-    "seasons" ({season: (source, option, percent)}), "record" (what a build is made from:
+    "seasons" ({season: its SEASON_LUTS entry}), "record" (what a build is made from:
     the game's LUT, the script that gives the levels its groups and the groups they use,
     each season's LUT and the accents built in), "accents" (as accents_built gives them:
     SEASON_ACCENTS's, on a season with a pack only if SEASON_ACCENTS_ON_PACKS), "problems"
@@ -3599,14 +3777,17 @@ def lut_plan():
     for season in SEASONS:
         if season not in SEASON_LUTS:
             continue
-        source, option, percent = SEASON_LUTS[season]
+        source, option, percent, number = lut_spec(SEASON_LUTS[season])
+        # the number last, and only when there is one: a build made before numbers stands
+        mark = [] if number is None else [number]
         try:
             path, member, size, mtime = _lut_source(source, option)
         except LutError as e:
             # a pack that isn't there now (a storage cleanup moved it, say) that the build was
             # made from: the build stands, and only a new one waits for the pack
             kept = ((built or {}).get("seasons") or {}).get(season)
-            if isinstance(kept, list) and kept[:3] == [source, option, percent]:
+            if (isinstance(kept, list) and kept[:3] == [source, option, percent]
+                    and kept[5:] == mark):
                 record["seasons"][season] = kept
                 away.append(_("%(season)s's LUT: %(why)s.")
                             % {"season": season_label(season), "why": e})
@@ -3614,13 +3795,14 @@ def lut_plan():
             plan["problems"].append(_("%(season)s's LUT: %(why)s.")
                                     % {"season": season_label(season), "why": e})
             continue
-        if (_groups_by_size(size) if member is not None else _file_groups(path)) != 1:
-            plan["problems"].append(_("%(season)s's LUT, %(name)s, is not one LUT (a "
-                                      "4096 x 64 atlas).")
-                                    % {"season": season_label(season),
-                                       "name": lut_name(source, option)})
+        n = _groups_by_size(size) if member is not None else _file_groups(path)
+        if member is not None and n > 1:
+            n = lut_stack(source, option)[0]            # by its header, not its size
+        fault = lut_fault(season, source, option, number, n)
+        if fault:
+            plan["problems"].append(fault)
             continue
-        record["seasons"][season] = [source, option, percent, size, mtime]
+        record["seasons"][season] = [source, option, percent, size, mtime] + mark
     if accents and _numpy() is None:
         install = "%s -m pip install numpy" % _python()
         if record["seasons"]:
@@ -3678,7 +3860,8 @@ def build_luts(plan):
         src, share = None, 0.0
         if got:
             source, option, percent = got[0], got[1], got[2]
-            name = lut_name(source, option)
+            number = got[5] if len(got) > 5 else None
+            name = lut_name(source, option, number)
             path, member, __, ___ = _lut_source(source, option)
             try:
                 data = _lut_read(path, member)
@@ -3689,14 +3872,15 @@ def build_luts(plan):
             except LutError as e:
                 raise LutError(_("%(season)s's LUT, %(name)s: %(why)s")
                                % {"season": season_label(season), "name": name, "why": e})
-            if len(src) != 1:
-                raise LutError(_("%(season)s's LUT, %(name)s, is not one LUT (a 4096 x 64 "
-                                 "atlas)") % {"season": season_label(season), "name": name})
+            fault = lut_fault(season, source, option, number, len(src))
+            if fault:
+                raise LutError(fault.rstrip("."))
+            src = src[number or 0]
             share = percent / 100.0
             labels[season] = "%s %d%%" % (name, percent)
         index[season] = []
         for g in used:
-            group = base[g] if src is None else lut_mix(base[g], src[0], share)
+            group = base[g] if src is None else lut_mix(base[g], src, share)
             if accent:
                 group = lut_accent(group, accent, np)
             groups.append(group)
@@ -3791,8 +3975,10 @@ def lut_words(plan):
     accented = (plan["record"] or {}).get("accents") or {}
     shown = []
     for s in SEASONS:
-        lut = ("%s %d%%" % (lut_name(plan["seasons"][s][0], plan["seasons"][s][1]),
-                            plan["seasons"][s][2]) if s in plan["seasons"] else None)
+        lut = None
+        if s in plan["seasons"]:
+            source, option, percent, number = lut_spec(plan["seasons"][s])
+            lut = "%s %d%%" % (lut_name(source, option, number), percent)
         if s in accented:
             # translators: a season's LUT and the accents built into it, or the accents alone
             lut = (_("%s + accents") % lut) if lut else _("accents")

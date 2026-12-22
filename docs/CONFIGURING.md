@@ -875,6 +875,11 @@ it that holds `gamedata`, as a FOMOD lays out its choices, or `None` when `gamed
 at the top. The percent, 1 to 100, is how far the grade moves; 100 is the pack's LUT as
 it is. A season left out keeps the game's LUT.
 
+A pack can also stack several LUTs in one atlas, as an all-in-one does. An entry for one of
+them has a fourth value, the LUT's number in the atlas, counted from 0 as `ssfx_lut` and the
+packs' own notes count them: `("Amateur Hour LUTs", None, 60, 3)` is the fourth. Without
+the number, `play.bat` says how many the pack holds and builds nothing.
+
 `configure.bat` writes the table: on the advanced editor's Seasons tab, *The look of each
 season* has a LUT and a percent for each season, from every LUT it finds, and **Look for
 LUT packs again** looks again. The guided setup's seasons step has no LUTs; its **LUTs and
@@ -888,9 +893,15 @@ py _tools\configure.py lut winter --off         # winter keeps the game's LUT
 py _tools\configure.py lut --off                # every season does
 ```
 
-A LUT is named by its option folder, or its archive or mod, without a leading `LUT - `.
-Only a pack's `textures\shaders\lut_atlas.dds` is read, and it has to hold one LUT: a
-4096 × 64 atlas, uncompressed, 8 bits a color, as Kumo's and Forester's are. A `.7z`
+A LUT is named by its option folder, or its archive or mod, without a leading `LUT - `. One
+of several in an atlas goes by the name its pack gives it, else by that and its number, such
+as `AIO #3`. The names come from comments in the `ssfx_lut.script` beside the atlas, such as
+`-- group 3 <- Sullen`, or from the pack's info file for Galaxy's Real-time Light Tuning, in
+`configs\rtlt_luts`. A pack that has a LUT both on its own and in an all-in-one lists the one
+on its own. When two options of a pack have a LUT of the same name, `--from` takes the option.
+
+Only a pack's `textures\shaders\lut_atlas.dds` is read: an atlas 4096 texels wide with 64
+rows a LUT, uncompressed, 8 bits a color, as Kumo's and Forester's are. A `.7z`
 opens with the 7-Zip GAMMA's installer ships, or else py7zr, and a `.rar` needs rarfile
 with WinRAR or 7-Zip; without them, the list says how many archives it couldn't look in,
 and what to install.

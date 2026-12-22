@@ -451,8 +451,8 @@ msgstr "LUT задаётся для одного из шести сезонов:
 
 #. follows an entry, like PERIODS['x'], which stays English
 #: season.py
-msgid "must be (source, option, percent): an archive in MO2's downloads folder or a mod's folder in MO2, the folder in it that holds gamedata or None, and a whole number from 1 to 100."
-msgstr "должна быть (source, option, percent): архив в папке загрузок MO2 или папка мода в MO2, папка в нём, где лежит gamedata, или None, и целое число от 1 до 100."
+msgid "must be (source, option, percent): an archive in MO2's downloads folder or a mod's folder in MO2, the folder in it that holds gamedata or None, and a whole number from 1 to 100. A pack with several LUTs in one file takes a fourth: the LUT's number, from 0."
+msgstr "должна быть (source, option, percent): архив в папке загрузок MO2 или папка мода в MO2, папка в нём, где лежит gamedata, или None, и целое число от 1 до 100. Если в одном файле набора несколько LUT, нужно четвёртое значение — номер LUT, считая с 0."
 
 #: season.py
 msgid "the source is an archive's file name or a mod's folder name, in quotes."
@@ -470,6 +470,10 @@ msgstr "option — папка, где лежит gamedata, в кавычках, 
 #: season.py
 msgid "the percent is a whole number from 1 to 100: how far the season's grade moves toward the LUT."
 msgstr "percent — целое число от 1 до 100: насколько цветокоррекция сезона сдвигается к LUT."
+
+#: season.py
+msgid "the LUT's number is a whole number from 0: which LUT, in a pack with several in one file."
+msgstr "номер LUT — целое число от 0: какую LUT взять из набора, где в одном файле их несколько."
 
 #. follows a table's name, like PERIODS, which stays English
 #: season.py
@@ -950,6 +954,22 @@ msgid "it is not a LUT atlas these tools read: 4096 texels wide, 64 rows a LUT, 
 msgstr "это не атлас LUT, который читают эти инструменты: 4096 текселей в ширину, 64 строки на таблицу, 8 бит на цвет, без сжатия"
 
 #: season.py
+#, python-format
+msgid "%(season)s's LUT, %(name)s, is not a LUT these tools read (an atlas 4096 texels wide, 64 rows a LUT)."
+msgstr "LUT сезона «%(season)s» (%(name)s) — не та LUT, которую читают эти инструменты (атлас 4096 текселей в ширину, 64 строки на таблицу)."
+
+#. %(n)d is 2 or more; the numbers run from 0 to %(last)d
+#: season.py
+#, python-format
+msgid "%(season)s's LUT: %(name)s holds %(n)d LUTs in one file. Pick one in configure.bat, or give its number, 0 to %(last)d, as the entry's fourth value."
+msgstr "LUT сезона «%(season)s»: в файле %(name)s несколько LUT (%(n)d). Выберите одну в configure.bat или укажите её номер, от 0 до %(last)d, четвёртым значением записи."
+
+#: season.py
+#, python-format
+msgid "%(season)s's LUT: %(name)s has no LUT number %(number)d. Its numbers run from 0 to %(last)d."
+msgstr "LUT сезона «%(season)s»: в %(name)s нет LUT с номером %(number)d. Номера идут от 0 до %(last)d."
+
+#: season.py
 msgid "No enabled mod ships a LUT (textures\\shaders\\lut_atlas.dds). Seasonal LUTs grade on top of Screen Space Shaders' LUT, which Atmospherics ships."
 msgstr "Ни в одном включённом моде нет LUT (textures\\shaders\\lut_atlas.dds). Сезонные LUT накладываются на LUT Screen Space Shaders, который есть в Atmospherics."
 
@@ -962,11 +982,6 @@ msgstr "LUT мода %(mod)s: %(why)s"
 #, python-format
 msgid "%s could not be read"
 msgstr "не удаётся прочитать %s"
-
-#: season.py
-#, python-format
-msgid "%(season)s's LUT, %(name)s, is not one LUT (a 4096 x 64 atlas)."
-msgstr "LUT сезона «%(season)s» (%(name)s) — не одна таблица (атлас 4096 x 64)."
 
 #: season.py
 #, python-format
@@ -1024,11 +1039,6 @@ msgstr "Seasonal LUT оставляет то, что уже собрано. Пр
 #, python-format
 msgid "%(season)s's LUT, %(name)s: %(why)s"
 msgstr "LUT сезона «%(season)s» (%(name)s): %(why)s"
-
-#: season.py
-#, python-format
-msgid "%(season)s's LUT, %(name)s, is not one LUT (a 4096 x 64 atlas)"
-msgstr "LUT сезона «%(season)s» (%(name)s) — не одна таблица (атлас 4096 x 64)"
 
 #: season.py
 msgid "none (configure.bat sets them)"
@@ -4019,6 +4029,12 @@ msgstr "LUT с названием \"%s\" нет ни в папке загруз�
 #: configure.py
 msgid "No LUT packs found there."
 msgstr "Наборов LUT там нет."
+
+#. %s is a pack's file name; the pack's LUTs follow, one a line
+#: configure.py
+#, python-format
+msgid "%s holds more than one LUT. Name one of them:"
+msgstr "В наборе %s несколько LUT. Назовите одну из них:"
 
 #: configure.py
 #, python-format
@@ -8126,6 +8142,15 @@ msgstr "%s — это INVERNO с установщиком. Здесь настр
 #, python-format
 msgid "%s isn't Project INVERNO's base module: it has no INVERNO scripts."
 msgstr "%s — не базовый модуль Project INVERNO: в нём нет скриптов INVERNO."
+
+#~ msgid "must be (source, option, percent): an archive in MO2's downloads folder or a mod's folder in MO2, the folder in it that holds gamedata or None, and a whole number from 1 to 100."
+#~ msgstr "должна быть (source, option, percent): архив в папке загрузок MO2 или папка мода в MO2, папка в нём, где лежит gamedata, или None, и целое число от 1 до 100."
+
+#~ msgid "%(season)s's LUT, %(name)s, is not one LUT (a 4096 x 64 atlas)."
+#~ msgstr "LUT сезона «%(season)s» (%(name)s) — не одна таблица (атлас 4096 x 64)."
+
+#~ msgid "%(season)s's LUT, %(name)s, is not one LUT (a 4096 x 64 atlas)"
+#~ msgstr "LUT сезона «%(season)s» (%(name)s) — не одна таблица (атлас 4096 x 64)"
 
 #~ msgid "play.bat keeps each checked mod just below the mod it wins over in MO2's left pane, so the game uses its files, and moves one there when it isn't."
 #~ msgstr "play.bat держит каждый отмеченный мод сразу под модом, который он перекрывает, в левой панели MO2, чтобы игра использовала его файлы, и перемещает его туда, если он стоит не там."

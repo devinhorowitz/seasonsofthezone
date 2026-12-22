@@ -734,8 +734,9 @@ choose Open in Explorer.
                  in MCM's saved options before the game starts.
   SEASON_LUTS    a LUT for a season: season: (pack, the option folder in it or None,
                  percent). The pack is an archive in MO2's downloads folder or a mod's
-                 folder; the season's color grade moves that far toward its LUT. play.bat
-                 builds the mod Seasonal LUT from them.
+                 folder; the season's color grade moves that far toward its LUT. When the
+                 pack's file holds several LUTs, the LUT's number in it, from 0, comes
+                 after the percent. play.bat builds the mod Seasonal LUT from them.
   SEASON_ACCENTS True for Seasons' own color accents, built into each season's LUT, or
                  season: {accent: value} of your own. play.bat builds them into
                  Seasonal LUT; they need numpy.

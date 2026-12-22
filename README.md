@@ -952,9 +952,23 @@ crossfading as the seasons turn. Each season's MCM page names its LUT, and **The
 LUT** on the Main page turns them off.
 
 Only the atlas built from the packs goes into your mods folder. It works on G.A.M.M.A.'s
-own Atmospherics and on Atmospherics 2.69. A LUT has to be one 4096 × 64 atlas, as
-Kumo's and Forester's are. [CONFIGURING.md](docs/CONFIGURING.md#season_luts) has the
-details.
+own Atmospherics and on Atmospherics 2.69. A pack can come as one LUT to a file, as Kumo's
+and Forester's do, or with several stacked in one file, as an all-in-one does: each is in
+the list on its own, by the name its pack gives it, or by its number when it has none.
+[CONFIGURING.md](docs/CONFIGURING.md#season_luts) has the details.
+
+[Amateur Hour LUTs](https://discord.com/channels/912320241713958912/1551355435905454241) by
+iamfuzzeh has a look for each season. Put its zip in MO2's downloads folder and try these at
+60%, for example with `py _tools\configure.py lut spring Manot 60`:
+
+| Season | LUT | Next to the game's own |
+|---|---|---|
+| Spring | Manot | Fresher greens under a bluer sky |
+| Summer | Chrome | Warmer and drier |
+| Autumn | Slightly Less Green | Redder leaves, cooler light |
+| Winter | Sullen | Cold, blue and dark |
+| Deep winter | Barren (Blue) | Pale and drained of color |
+| Late winter | Barren (Olive) | Dark, muted greens |
 
 The seasons can also carry accents of their own, built into the same LUTs: more color in
 spring's new leaves, more contrast under summer's sun, richer reds in autumn, a cold, muted

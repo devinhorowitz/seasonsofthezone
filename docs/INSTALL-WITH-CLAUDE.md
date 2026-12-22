@@ -136,9 +136,9 @@ window if the player prefers that.
 - **Seasonal ambient sound:** `py -3 _tools\configure.py sound` shows which mod the soundscape
   comes from, and `sound "<mod>"` sets one. Set it only if the player wants it.
 - **Seasonal LUTs**, for a player with LUT packs in MO2's downloads folder or installed in
-  MO2: `py -3 _tools\configure.py lut` lists the LUTs in them, and
-  `lut <season> "<LUT>" <percent>` gives a season one. Set them only if the player wants
-  them.
+  MO2: `py -3 _tools\configure.py lut` lists the LUTs in them, each LUT of an all-in-one on
+  its own, and `lut <season> "<LUT>" <percent>` gives a season one. Set them only if the
+  player wants them.
 - **Seasonal accents**, color accents built into each season's LUT:
   `py -3 _tools\configure.py accents on` turns Seasons' own on (CONFIGURING.md's
   *SEASON_ACCENTS* has the table for your own), and says how to install numpy when it is

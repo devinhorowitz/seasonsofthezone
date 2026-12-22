@@ -70,7 +70,8 @@ SPELLS_HEAD = [
 LUTS_HEAD = [
     "# Seasonal LUTs: {season: (source, option, percent)}. A season's color grade moves from the",
     "# game's LUT toward the LUT in `source` - an archive in MO2's downloads folder or a mod's",
-    "# folder - in its `option` folder (None when gamedata is at the top), by `percent`.",
+    "# folder - in its `option` folder (None when gamedata is at the top), by `percent`. When",
+    "# that file holds several LUTs, a fourth value is the LUT's number in it, from 0.",
     "# play.bat builds the mod Seasonal LUT from them. configure.bat writes this.",
 ]
 ACCENTS_HEAD = [
@@ -566,10 +567,12 @@ def name_text(key, name):
 
 
 def lut_text(season_key, spec):
-    """A SEASON_LUTS entry as the tool writes it: (source, option, percent) on one line."""
-    source, option, percent = spec
-    return ["%s: (%s, %s, %d)," % (_q(season_key), _q(source),
-                                   _q(option) if option is not None else "None", percent)]
+    """A SEASON_LUTS entry as the tool writes it, on one line: (source, option, percent), and
+    the LUT's number when its file holds several."""
+    source, option, percent, number = season.lut_spec(spec)
+    return ["%s: (%s, %s, %d%s)," % (_q(season_key), _q(source),
+                                     _q(option) if option is not None else "None", percent,
+                                     ", %d" % number if number is not None else "")]
 
 
 def layout_text(name, cfg):
@@ -789,7 +792,7 @@ class Calendar(object):
         self._bad_spells, self._kept_bad_spells = {}, set()
         self.mcm, self._kept_mcm = {}, {}
         self._bad_mcm, self._kept_bad_mcm = {}, set()
-        self.luts, self._kept_luts = {}, {}     # {season: (source, option, percent)}
+        self.luts, self._kept_luts = {}, {}     # {season: its entry, as season.lut_entry's}
         self._bad_luts, self._kept_bad_luts = {}, set()
         self.accents, self._kept_accents = None, None
         self.accents_on_packs, self._kept_accents_on_packs = None, None
@@ -963,7 +966,7 @@ class Calendar(object):
                 if season.lut_problems({s: spec}):
                     self._bad_luts[s] = spec
                 else:
-                    self.luts[s] = tuple(spec)
+                    self.luts[s] = season.lut_entry(*season.lut_spec(spec))
         self._kept_luts, self._kept_bad_luts = dict(self.luts), set(self._bad_luts)
         self.accents = self._kept_accents = ns.get("SEASON_ACCENTS")
         self.accents_on_packs = self._kept_accents_on_packs = ns.get("SEASON_ACCENTS_ON_PACKS")
@@ -1343,7 +1346,7 @@ class Calendar(object):
         return self.luts != self._kept_luts or set(self._bad_luts) != self._kept_bad_luts
 
     def set_lut(self, key, spec):
-        """Give the season `key` a LUT, (source, option, percent), or none with None. Either
+        """Give the season `key` a LUT, an entry of season.lut_entry's, or none with None. Either
         way an entry for it that play.bat can't use, kept as written, goes."""
         self._bad_luts.pop(key, None)
         if spec:

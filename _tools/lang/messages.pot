@@ -448,7 +448,7 @@ msgstr ""
 
 #. follows an entry, like PERIODS['x'], which stays English
 #: season.py
-msgid "must be (source, option, percent): an archive in MO2's downloads folder or a mod's folder in MO2, the folder in it that holds gamedata or None, and a whole number from 1 to 100."
+msgid "must be (source, option, percent): an archive in MO2's downloads folder or a mod's folder in MO2, the folder in it that holds gamedata or None, and a whole number from 1 to 100. A pack with several LUTs in one file takes a fourth: the LUT's number, from 0."
 msgstr ""
 
 #: season.py
@@ -466,6 +466,10 @@ msgstr ""
 
 #: season.py
 msgid "the percent is a whole number from 1 to 100: how far the season's grade moves toward the LUT."
+msgstr ""
+
+#: season.py
+msgid "the LUT's number is a whole number from 0: which LUT, in a pack with several in one file."
 msgstr ""
 
 #. follows a table's name, like PERIODS, which stays English
@@ -933,6 +937,22 @@ msgid "it is not a LUT atlas these tools read: 4096 texels wide, 64 rows a LUT, 
 msgstr ""
 
 #: season.py
+#, python-format
+msgid "%(season)s's LUT, %(name)s, is not a LUT these tools read (an atlas 4096 texels wide, 64 rows a LUT)."
+msgstr ""
+
+#. %(n)d is 2 or more; the numbers run from 0 to %(last)d
+#: season.py
+#, python-format
+msgid "%(season)s's LUT: %(name)s holds %(n)d LUTs in one file. Pick one in configure.bat, or give its number, 0 to %(last)d, as the entry's fourth value."
+msgstr ""
+
+#: season.py
+#, python-format
+msgid "%(season)s's LUT: %(name)s has no LUT number %(number)d. Its numbers run from 0 to %(last)d."
+msgstr ""
+
+#: season.py
 msgid "No enabled mod ships a LUT (textures\\shaders\\lut_atlas.dds). Seasonal LUTs grade on top of Screen Space Shaders' LUT, which Atmospherics ships."
 msgstr ""
 
@@ -944,11 +964,6 @@ msgstr ""
 #: season.py
 #, python-format
 msgid "%s could not be read"
-msgstr ""
-
-#: season.py
-#, python-format
-msgid "%(season)s's LUT, %(name)s, is not one LUT (a 4096 x 64 atlas)."
 msgstr ""
 
 #: season.py
@@ -1006,11 +1021,6 @@ msgstr ""
 #: season.py
 #, python-format
 msgid "%(season)s's LUT, %(name)s: %(why)s"
-msgstr ""
-
-#: season.py
-#, python-format
-msgid "%(season)s's LUT, %(name)s, is not one LUT (a 4096 x 64 atlas)"
 msgstr ""
 
 #: season.py
@@ -3926,6 +3936,12 @@ msgstr ""
 
 #: configure.py
 msgid "No LUT packs found there."
+msgstr ""
+
+#. %s is a pack's file name; the pack's LUTs follow, one a line
+#: configure.py
+#, python-format
+msgid "%s holds more than one LUT. Name one of them:"
 msgstr ""
 
 #: configure.py

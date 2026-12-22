@@ -1108,10 +1108,20 @@ def cmd_sound(a):
                  "launch") % src if src else _("the seasonal soundscape is off")])
 
 
-def lut_label(source, option):
-    """A LUT as the commands list it: its name, and the pack it comes from."""
-    return "%s  (%s%s)" % (season.lut_name(source, option), source,
-                          ": " + option if option else "")
+def lut_label(source, option, number=None):
+    """A LUT as the commands list it: its name, and the pack it comes from, with its number
+    there when the pack's file holds several."""
+    return "%s  (%s%s%s)" % (season.lut_name(source, option, number), source,
+                            ": " + option if option else "",
+                            " #%d" % number if number is not None else "")
+
+
+def lut_row(found, source, option, number):
+    """The row of lut_choices' list an entry names, or None. A pack with one LUT is listed
+    with no number, and 0 is that LUT too."""
+    rows = {r[:3]: r for r in found}
+    return rows.get((source, option, number)) or (
+        rows.get((source, option, None)) if number == 0 else None)
 
 
 def lut_need_lines():
@@ -1140,16 +1150,23 @@ def lut_need_lines():
 
 def cmd_lut(a):
     cal = loaded()
-    found = [(s, o) for s, o, n in season.lut_choices() if n == 1]
+    found = season.lut_choices()
     if not (a.season or a.off):
         if cal.luts or cal._bad_luts:
             print("  " + _("Each season's LUT, moved from the game's LUT toward it:"))
             for s in season.SEASONS:
                 if s in cal.luts:
-                    source, option, percent = cal.luts[s]
+                    source, option, percent, number = season.lut_spec(cal.luts[s])
+                    # one not listed can still be there: the pack has it on its own too, or
+                    # holds several and the entry has no number, or one past the end
+                    n = (1 if lut_row(found, source, option, number)
+                         else season.lut_stack(source, option)[0])
                     print("    %-14s %3d%%  %s%s" % (
-                        typed_name(s, cal), percent, lut_label(source, option),
-                        "" if (source, option) in found else "   ! " + _("not found")))
+                        typed_name(s, cal), percent, lut_label(source, option, number),
+                        "" if n else "   ! " + _("not found")))
+                    fault = season.lut_fault(s, source, option, number, n) if n > 1 else None
+                    if fault:
+                        print("      ! " + fault)
             # as written by hand: giving the season a LUT, or none, replaces it
             for s, spec in cal._bad_luts.items():
                 print("    %-14s %s" % (typed_name(s, cal), _("can't be used: %s") % " ".join(
@@ -1158,8 +1175,8 @@ def cmd_lut(a):
             print("  " + _("No season has a LUT."))
         if found:
             print("  " + _("The LUTs in MO2's downloads folder and its mods:"))
-            for source, option in found:
-                print("    " + lut_label(source, option))
+            for source, option, number, name in found:
+                print("    " + lut_label(source, option, number))
         else:
             print("  " + _("No LUT packs found in MO2's downloads folder or in its mods."))
         for line in lut_need_lines():
@@ -1182,27 +1199,31 @@ def cmd_lut(a):
         return
     if not a.lut:
         fail(_("Name the LUT, as the list shows it: %s") % season.command("configure.py", "lut"))
-    hits = [(src, o) for src, o in found
-            if season.lut_name(src, o).casefold() == a.lut.strip().casefold()
-            and (not a.source or src.casefold() == a.source.strip().casefold())]
+    # --from is the pack, or the option folder in it, for a pack with the name in two
+    pack = (a.source or "").strip().casefold()
+    hits = [r for r in found if r[3].casefold() == a.lut.strip().casefold()
+            and (not pack or pack in (r[0].casefold(), (r[1] or "").casefold()))]
     if not hits:
-        hits = [(src, o) for src, o in found if src.casefold() == a.lut.strip().casefold()]
+        hits = [r for r in found if r[0].casefold() == a.lut.strip().casefold()]
     if not hits:
         fail(_("No LUT named \"%s\" in MO2's downloads folder or its mods.") % a.lut,
-             _("These are: %s") % comma_list(season.lut_name(src, o) for src, o in found)
+             _("These are: %s") % comma_list(r[3] for r in found)
              if found else _("No LUT packs found there."), *lut_need_lines())
+    if len(hits) > 1 and len({r[3].casefold() for r in hits}) > 1:
+        # translators: %s is a pack's file name; the pack's LUTs follow, one a line
+        fail(_("%s holds more than one LUT. Name one of them:") % a.lut,
+             *["    " + lut_label(*r[:3]) for r in hits])
     if len(hits) > 1:
         fail(_("More than one pack has a LUT named \"%s\". Add --from with the pack:") % a.lut,
-             *["    " + lut_label(src, o) for src, o in hits])
+             *["    " + lut_label(*r[:3]) for r in hits])
     percent = 50 if a.percent is None else a.percent
     if not 1 <= percent <= 100:
         fail(_("The percent is a whole number from 1 to 100."))
-    source, option = hits[0]
-    cal.set_lut(s, (source, option, percent))
+    source, option, number, name = hits[0]
+    cal.set_lut(s, season.lut_entry(source, option, percent, number))
     save(cal, [_("%(season)s's LUT is %(lut)s at %(percent)d%%; play.bat builds Seasonal LUT "
                  "at the next launch") % {"season": typed_name(s, cal),
-                                          "lut": season.lut_name(source, option),
-                                          "percent": percent}])
+                                          "lut": name, "percent": percent}])
 
 
 def have_numpy():
@@ -2942,25 +2963,31 @@ class App(object):
             found, need = [], []
         none = _("none")
         self.lut_found = {}
-        for source, option, n in found:
-            if n == 1:
-                self.lut_found["%s  (%s)" % (season.lut_name(source, option), source)] = (
-                    source, option)
+        for source, option, number, name in found:
+            label = "%s  (%s)" % (name, source)
+            if label in self.lut_found:             # the name in two of the pack's options
+                label = lut_label(source, option, number)
+            self.lut_found[label] = (source, option, number)
         for s, (pick, cb, share, sp) in self.lut_rows.items():
             spec = self.cal.luts.get(s)
             label = none
             if spec:
-                label = next((l for l, v in self.lut_found.items() if v == (spec[0], spec[1])),
+                source, option, percent, number = season.lut_spec(spec)
+                row = lut_row(found, source, option, number)
+                label = next((l for l, v in self.lut_found.items() if row and v == row[:3]),
                              None)
                 if label is None:
-                    label = "%s  (%s)" % (season.lut_name(spec[0], spec[1]),
-                                          _("not found: %s") % spec[0])
-                    self.lut_found[label] = (spec[0], spec[1])
-                share.set(str(spec[2]))
+                    # one the list leaves out, as the pack has it on its own too, is there
+                    there = (number or 0) < season.lut_stack(source, option)[0]
+                    label = (lut_label(source, option, number) if there else
+                             "%s  (%s)" % (season.lut_name(source, option, number),
+                                           _("not found: %s") % source))
+                    self.lut_found[label] = (source, option, number)
+                share.set(str(percent))
             pick.set(label)
         for s, (pick, cb, share, sp) in self.lut_rows.items():
             cb.configure(values=[none] + sorted(self.lut_found, key=str.lower))
-        n = len([1 for source, option, k in found if k == 1])
+        n = len(found)
         words = [ngettext("%d LUT found.", "%d LUTs found.", n) % n if n
                  else _("No LUT packs found in MO2's downloads folder or in its mods.")]
         if need:
@@ -2981,8 +3008,8 @@ class App(object):
                     p = int(round(float(share.get())))
                 except ValueError:
                     p = 50
-                source, option = self.lut_found[label]
-                new[s] = (source, option, max(1, min(100, p)))
+                source, option, number = self.lut_found[label]
+                new[s] = season.lut_entry(source, option, max(1, min(100, p)), number)
         for s in self.lut_rows:
             if s in new or s == picked or s not in self.cal._bad_luts:
                 self.cal.set_lut(s, new.get(s))
