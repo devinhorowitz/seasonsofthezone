@@ -1384,20 +1384,25 @@ def cmd_inverno(a):
     import inverno_setup as inv
     import mod_install
     cal = loaded()
-    archive = a.archive
-    if not archive:
+    found = [a.archive]
+    if not a.archive:
         found = inverno_archives()
         if not found:
             fail(_("No archive with INVERNO in its name is in MO2's downloads folder. Name "
                    "INVERNO's archive in quotes:"),
                  "  " + season.command("configure.py", "inverno \"<archive>\""))
-        archive = found[0]
-    if not os.path.isfile(archive):
-        fail(_("%s isn't there.") % archive)
-    try:
-        plan = inv.Plan(archive)
-    except mod_install.ArchiveError as e:
-        fail(str(e))
+    elif not os.path.isfile(a.archive):
+        fail(_("%s isn't there.") % a.archive)
+    # the newest that can be set up: the INVERNO with an installer may be the newer download
+    plan, why = None, None
+    for archive in found:
+        try:
+            plan = inv.Plan(archive)
+            break
+        except mod_install.ArchiveError as e:
+            why = why or str(e)
+    if plan is None:
+        fail(why)
     print("  " + _("%s, set up as Seasons runs INVERNO:") % os.path.basename(archive))
     for line in inverno_plan_lines(plan):
         print(line)

@@ -14,12 +14,15 @@ Files are unpacked as they are; nothing of INVERNO's is changed. A few that olde
 carried are left out: their own weathers, the sky and terrain shaders that take the place of
 your weather and shader mods' all winter, and a puddle header that crashes the winter loads
 under Glossy Puddles Overhaul, which the README's INVERNO section says to take out by hand.
+
+That is the INVERNO made for Atmospherics, an archive of plain files. The one on ModDB comes with
+an installer and, from 1.11, seasons, weather and shaders of its own; MO2 installs that one.
 """
 import os
 
 import mod_install as mi
 import season
-from lang import _
+from lang import _, N_
 
 ALL_YEAR = season.INVERNO_ALL_YEAR
 WINTER = "INVERNO Winter (seasonal)"
@@ -58,6 +61,11 @@ RULES = [
 # an archive is INVERNO's when it carries both
 KNOWS = ("gamedata/scripts/project_inverno_mcm.script",
          "gamedata/scripts/inverno_snowfall_system.script")
+# translators: "Install a new mod from archive" is an item of MO2's menu
+OTHER = N_("%s is the INVERNO that comes with an installer. This sets up the one made for "
+           "Atmospherics, \"Project INVERNO.7z\" on INVERNO's Google Drive. MO2 installs the "
+           "other: Install a new mod from archive. INVERNO 1.11 needs Atmospherics off; the "
+           "README's INVERNO section says how to run it with Seasons.")
 
 
 def part_of(dest):
@@ -69,6 +77,12 @@ def part_of(dest):
     return None
 
 
+def has_scripts(pkg):
+    """Whether the archive carries INVERNO's scripts, in whatever folder of it."""
+    names = ["/" + m.replace("\\", "/").casefold() for m, __ in pkg.members]
+    return all(any(n.endswith("/" + k) for n in names) for k in KNOWS)
+
+
 class Plan(object):
     """INVERNO's archive split into the three parts. .pkg  the archive as mod_install reads
     it; .parts  {part: [(member, dest)]}; .left  [(member, dest)] left out. Raises
@@ -77,6 +91,8 @@ class Plan(object):
 
     def __init__(self, archive):
         pkg = mi.Package(archive)
+        if pkg.problem and has_scripts(pkg):
+            raise mi.ArchiveError(_(OTHER) % os.path.basename(archive))
         if pkg.problem:
             raise mi.ArchiveError(pkg.problem)
         files = pkg.files()

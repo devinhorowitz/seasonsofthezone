@@ -125,6 +125,59 @@ def t_an_archive_that_isn_t_inverno_is_refused():
     return "no snowfall script: refused"
 
 
+# INVERNO 1.11's archive: parts in folders of their own, picked by an installer
+FULL_TOP = "00. Project INVERNO/"
+FULL_FOMOD = """<config><moduleName>Project INVERNO</moduleName><installSteps><installStep name="1">
+<optionalFileGroups><group name="Base" type="SelectExactlyOne"><plugins>
+<plugin name="Project INVERNO"><description/><conditionFlags><flag name="Step 1">On</flag>
+</conditionFlags><files><folder source="00. Project INVERNO\\gamedata" destination="gamedata"/>
+</files><typeDescriptor><type name="Required"/></typeDescriptor></plugin></plugins></group>
+</optionalFileGroups></installStep></installSteps></config>"""
+
+
+def full_archive(path, files=FILES):
+    import py7zr
+    archive(path, files, FULL_TOP)
+    with py7zr.SevenZipFile(path, "a") as z:
+        z.writestr(FULL_FOMOD.encode(), "fomod/ModuleConfig.xml")
+    return path
+
+
+@case
+def t_the_inverno_with_an_installer_is_named_for_what_it_is():
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            inv.Plan(full_archive(os.path.join(d, "Project_INVERNO_1.11.7z")))
+            raise AssertionError("an archive with an installer was taken")
+        except mi.ArchiveError as e:
+            said = str(e)
+        assert said.startswith("Project_INVERNO_1.11.7z is the INVERNO that comes with an"), said
+        assert "made for Atmospherics" in said and "then add it here" not in said, said
+        other = {k: v for k, v in FILES.items() if "inverno" not in k}
+        try:
+            inv.Plan(full_archive(os.path.join(d, "Winter Pack.7z"), other))
+            raise AssertionError("control: another mod's installer was taken")
+        except mi.ArchiveError as e:
+            assert "then add it here" in str(e), "control: another mod's installer: %s" % e
+    return "what this one is, which one this sets up, and that MO2 installs it"
+
+
+@case
+def t_the_newest_archive_it_can_set_up_is_the_one_taken():
+    with tempfile.TemporaryDirectory() as d:
+        old = scratch(d)
+        new = full_archive(os.path.join(d, "downloads", "Project_INVERNO_1.11.7z"))
+        os.utime(old, (1e9, 1e9))
+        rc, out = run(d, "inverno")
+        assert rc == 0 and "Project INVERNO.7z, set up as Seasons runs INVERNO:" in out, out
+        rc, out = run(d, "inverno", new)
+        assert rc != 0 and "comes with an installer" in out, out
+        os.remove(old)
+        rc, out = run(d, "inverno")
+        assert rc != 0 and "comes with an installer" in out, out
+    return "1.11 downloaded later is passed over; alone or by name, it is explained"
+
+
 @case
 def t_configure_shows_the_plan_then_sets_it_up():
     with tempfile.TemporaryDirectory() as d:

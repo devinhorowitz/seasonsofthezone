@@ -105,6 +105,43 @@ function select_weather()
 end
 """
 
+# INVERNO 1.11, for a game without Atmospherics: the season from its own calendar, late autumn
+# here, and beside the December hooks a flora file that colors the leaves and the ground by it,
+# and dry weathers in late autumn and winter
+FULL = UPDATE + "function get_effective_season() return 3, 0.25, 4 end\n"
+FLORA = """
+-- stand-in for INVERNO 1.11's flora file: leaf tint, late season, dry grass, winter (spring -1)
+local TARGETS = {{0, 0, 0, 0}, {0.92, 0, 0.85, 0}, {1, 1, 1, 0}, {1, 1, 1, 1}, {0, 0, 0, -1}}
+function colors()
+    local season = inverno_freezing_mechanic.get_effective_season()
+    return unpack(TARGETS[season])
+end
+function dry_weathers()
+    local season = inverno_freezing_mechanic.get_effective_season()
+    return season == 3 or season == 4
+end
+"""
+
+# 1.11's picture settings by the season: set once for each, off with its own option. Its freezing
+# file asks for them where it rolls the temperature, when the season has changed.
+FULL = FULL.replace("    current_temperature_c = -25.0\nend", """    current_temperature_c = -25.0
+    if inverno_season_grading then
+        inverno_season_grading.apply_season_grading((get_effective_season()))
+    end
+end""")
+assert "apply_season_grading" in FULL
+GRADING = """
+-- stand-in for INVERNO 1.11's picture settings
+picture = nil
+times = 0
+function apply_season_grading(season, force)
+    if project_inverno_mcm.get_config("enable_season_grading") == false then return end
+    if picture == season and not force then return end
+    picture = season
+    times = times + 1
+end
+"""
+
 SNOWFALL = """
 -- stand-in for INVERNO's snowfall file
 falling = false
@@ -208,8 +245,8 @@ def world(version="update", bridge=True, inverno=True, mcm=None, units=None, mon
     file under the lowercase name the game gives every script; twin adds the second copy the
     game loads when INVERNO's freezing file asks for it as Inverno_snowfall_system. Version
     "preset" is the November 2026 update with its Season Preset; "december" is the December
-    2026 build, winter only, with its weather hooks. season, a Lua table, stands in for
-    sotz_api.season()."""
+    2026 build, winter only, with its weather hooks; "1.11" is the one for a game without
+    Atmospherics, with its flora too. season, a Lua table, stands in for sotz_api.season()."""
     lua, g = ta.build(units=units, **kw)
     year = int(ta._pinned(month, day)[:4])
     lua.execute(PIN % (year, month, day))
@@ -223,12 +260,15 @@ def world(version="update", bridge=True, inverno=True, mcm=None, units=None, mon
     if inverno:
         if options:
             load(OPTIONS, "project_inverno_mcm", g)
-        freezing = {"1.09": OLD, "preset": PRESET_UPDATE, "december": DECEMBER}.get(version,
-                                                                                    UPDATE)
+        freezing = {"1.09": OLD, "preset": PRESET_UPDATE, "december": DECEMBER,
+                    "1.11": FULL}.get(version, UPDATE)
         load(freezing, "inverno_freezing_mechanic", g)
-        if version == "december":
+        if version in ("december", "1.11"):
             load(WEATHER_HOOKS, "inverno_weather_hooks", g)
-        if version in ("1.09.11", "preset", "december"):
+        if version == "1.11":
+            load(FLORA, "inverno_season_flora", g)
+            load(GRADING, "inverno_season_grading", g)
+        if version in ("1.09.11", "preset", "december", "1.11"):
             load(SNOWFALL_11, "inverno_snowfall_system", g)
             if twin:
                 load(SNOWFALL_11, "Inverno_snowfall_system", g)
@@ -456,6 +496,38 @@ def t_1_09_11_its_own_switches_hold():
 
 
 @case
+def t_an_option_inverno_lacks_is_asked_for_once():
+    asked = []
+    clock = [0]
+
+    def played(values, frames=300):
+        g = world(version="december", month=1)
+        g.time_global = lambda: clock[0]
+
+        def get(path):
+            asked.append(str(path))
+            return values.get(str(path))
+        g.ui_mcm.get = get
+        for _ in range(frames):
+            clock[0] += 16
+            g.inverno_snowfall_system.actor_on_update()
+        return g
+    played({"project_inverno/enable_snowfall": True})
+    fog = asked.count("project_inverno/enable_fog")
+    assert fog == 1, "%d asks for a fog option that isn't there, in 300 frames" % fog
+    del asked[:]
+    values = {"project_inverno/enable_snowfall": True, "project_inverno/enable_fog": True}
+    g = played(values)
+    fog = asked.count("project_inverno/enable_fog")
+    assert 2 <= fog <= 6, "control: one that is there, once a second: %d" % fog
+    assert drawn(g) == ALL, drawn(g)
+    values["project_inverno/enable_fog"] = False
+    clock[0] += 1100
+    assert drawn(g) == ["drift", "snow"], "turned off in play: %s" % drawn(g)
+    return "MCM logs each ask for a missing one; the others still hold within a second"
+
+
+@case
 def t_1_09_11_its_manual_key_draws_nothing_in_july():
     g = world(version="1.09.11", month=7, twin=True)
     g.inverno_snowfall_system.toggle_next_weather_state()
@@ -580,8 +652,8 @@ def t_without_a_temperature_inverno_rolls_for_seasons_season():
 
 
 # INVERNO's December build: every answer goes by get_effective_season(), always 4 as it ships
-DECEMBER_YEAR = [((1, 15), "winter_snow", 4), ((3, 20), "late_winter", 5), ((4, 25), "spring", 2),
-                 ((7, 15), "summer", 1), ((10, 10), "autumn", 3), ((11, 15), "winter", 4)]
+DECEMBER_YEAR = [((1, 15), "winter_snow", 4), ((3, 20), "late_winter", 3), ((4, 25), "spring", 5),
+                 ((7, 15), "summer", 1), ((10, 10), "autumn", 2), ((11, 15), "winter", 4)]
 
 
 def hooks(g):
@@ -606,7 +678,7 @@ def t_the_december_build_goes_by_seasons_season():
     for (month, day), key, _ in DECEMBER_YEAR:
         c = world(version="december", bridge=False, month=month, day=day)
         assert hooks(c)[0] == 4, "control: as it ships, %s" % key
-    return "summer 1, spring 2, autumn 3, the winters 4, the thaw 5"
+    return "summer 1, autumn 2, the thaw 3, the winters 4, spring 5"
 
 
 @case
@@ -625,10 +697,10 @@ def t_the_december_build_rains_and_has_long_days_in_summer():
 def t_the_december_build_in_the_thaw_is_cold_only_below_freezing():
     g = world(version="december", month=3, day=20, hour=15.0, observed=MILD_DAY)
     run(g)
-    assert hooks(g)[:2] == (5, 0.7), "a mild thaw day rains %r" % (hooks(g),)
+    assert hooks(g)[:2] == (3, 0.7), "a mild thaw day rains %r" % (hooks(g),)
     f = world(version="december", month=3, day=20, hour=5.0, observed=COLD_SNAP)
     run(f)
-    assert hooks(f)[:2] == (5, 0.0), "a cold snap in the thaw: snow, not rain %r" % (hooks(f),)
+    assert hooks(f)[:2] == (3, 0.0), "a cold snap in the thaw: snow, not rain %r" % (hooks(f),)
     return "by the temperature this mod sets"
 
 
@@ -637,8 +709,74 @@ def t_a_season_of_the_players_own_on_the_december_build():
     snowy = world(version="december", month=7, season='{key = "frostfall", snow = 0.5}')
     assert snowy.inverno_freezing_mechanic.get_effective_season() == (4, 0.0, 4)
     mild = world(version="december", month=7, season='{key = "monsoon", snow = 0}')
-    assert mild.inverno_freezing_mechanic.get_effective_season() == (2, 0.0, 2)
-    return "with snow 4; without, 2"
+    assert mild.inverno_freezing_mechanic.get_effective_season() == (5, 0.0, 5)
+    return "with snow 4; without, 5"
+
+
+# INVERNO 1.11's look in each season: (green leaves, spring's fresh ones, dry weathers)
+FULL_YEAR = [((1, 15), "winter_snow", (False, False, True)),
+             ((3, 20), "late_winter", (False, False, True)),
+             ((4, 25), "spring", (True, True, False)),
+             ((7, 15), "summer", (True, False, False)),
+             ((10, 10), "autumn", (False, False, False)),
+             ((11, 15), "winter", (False, False, True))]
+
+
+def look(g):
+    tint, _, _, winter = g.inverno_season_flora.colors()
+    return tint == 0, winter < 0, g.inverno_season_flora.dry_weathers()
+
+
+@case
+def t_1_11_wears_seasons_season():
+    for (month, day), key, want in FULL_YEAR:
+        g = world(version="1.11", month=month, day=day)
+        assert g.sotz_api.season().key == key, (month, day, g.sotz_api.season().key)
+        assert look(g) == want, (key, look(g), want)
+    for (month, day), key, _ in FULL_YEAR:
+        c = world(version="1.11", bridge=False, month=month, day=day)
+        assert look(c) == (False, False, True), "control: its own late autumn, %s" % key
+    return "green in spring and summer, brown in autumn and the thaw, and autumn still rains"
+
+
+@case
+def t_1_11_sets_its_picture_when_the_season_turns():
+    pin = {"seasons_zone/main/mode": "summer"}
+    g = world(version="1.11", month=1)
+    g.ui_mcm.get = lambda p: pin.get(str(p))
+    pic = g.inverno_season_grading
+    run(g)
+    assert (pic.picture, pic.times) == (1, 1), (pic.picture, pic.times)
+    for n, (key, want) in enumerate([("autumn", 2), ("winter_snow", 4), ("spring", 5)]):
+        pin["seasons_zone/main/mode"] = key
+        g.time_global = lambda n=n: 60000 * (n + 1)
+        run(g)
+        assert (pic.picture, pic.times) == (want, n + 2), (key, pic.picture, pic.times)
+    off = world(version="1.11", month=7, mcm={"project_inverno/enable_season_grading": False})
+    run(off)
+    assert off.inverno_season_grading.picture is None, "off on INVERNO's page stays off"
+    c = world(version="1.11", bridge=False, month=7)
+    run(c)
+    assert c.inverno_season_grading.picture == 3, "control: its own late autumn"
+    return "once for each season, without a reload"
+
+
+@case
+def t_1_11_goes_by_its_own_calendar_when_let_go():
+    for path in ("seasons_zone/main/enabled", "seasons_zone/main/inverno"):
+        g = world(version="1.11", month=7, mcm={path: False})
+        assert g.inverno_freezing_mechanic.get_effective_season() == (3, 0.25, 4), path
+    assert look(world(version="1.11", month=7))[0], "control: July, both on"
+    return "either switch off: 1.11's own season, and how far its change has got"
+
+
+@case
+def t_a_season_of_the_players_own_on_1_11():
+    mild = world(version="1.11", month=1, season='{key = "monsoon", snow = 0}')
+    assert look(mild) == (True, True, False), look(mild)
+    snowy = world(version="1.11", month=7, season='{key = "frostfall", snow = 0.5}')
+    assert look(snowy) == (False, False, True), look(snowy)
+    return "with snow it's winter; without, green, and it rains"
 
 
 @case

@@ -571,7 +571,7 @@ names any mod that is on and sits above the mod it wins over. See
 
 | Mod | Seasons | Notes |
 |---|---|---|
-| [Project I.N.V.E.R.N.O](https://www.moddb.com/mods/stalker-anomaly/addons/inverno-fx), winter textures | `winter`, `winter_snow`, `late_winter` | Terrain, flora and levels. Must win over your grass mod and Atmospherics/SSS; it carries its own shader headers, and with Glossy Puddles Overhaul one of them has to go (see below). Make only its textures seasonal: 1.09's base module also holds a cold-survival system whose items stay in saves, and `play.bat` won't switch a mod that holds it. For the survival system, see [seasonal snowfall](#optional-seasonal-snowfall). |
+| [Project I.N.V.E.R.N.O](https://www.moddb.com/mods/stalker-anomaly/addons/inverno-fx), winter textures | `winter`, `winter_snow`, `late_winter` | Terrain, flora and levels. Must win over your grass mod and Atmospherics/SSS; it carries its own shader headers, and with Glossy Puddles Overhaul one of them has to go (see below). Make only its textures seasonal: 1.09's base module also holds a cold-survival system whose items stay in saves, and `play.bat` won't switch a mod that holds it. For the survival system, see [seasonal snowfall](#optional-seasonal-snowfall). INVERNO 1.11 changes its seasons itself and isn't seasonal: see [INVERNO 1.11](#inverno-111). |
 | INVERNO's "Partly snowy textures", in its [extras folder](https://drive.google.com/drive/folders/1C2Ny5ULVsHmVEpWImK8dhYzrw8fzTboa) | `winter`, `late_winter` | Patchy ground while the snow arrives and while it melts. Wins over the base INVERNO. Keep only its `gamedata\textures` and delete the rest: its sounds and `materials` file take over your footsteps, its puddle shader header can break Glossy Puddles Overhaul as INVERNO's does (see below), and a script in it can stop `play.bat` from switching it. Three of its ground textures are leaf litter (`ground_asphalt_01`, `ground_earth_04`, `ground_marsh_01`): right for the first winter, when the leaves fall, but gone by the thaw. Snow Asphalt (below) covers the roads; for the other two, copy the `.dds` and `_bump.dds` your other seasons use into a mod that is on in `late_winter` only and wins over this one. `py _tools\season.py whowins textures/detail/ground_earth_04.dds` names the mod each comes from. |
 | [C Consciousness Grass & Trees](https://www.moddb.com/mods/stalker-anomaly/addons/ccon-grass-n-trees) | `spring` / `summer` / `autumn` / the three winters | Four sets, one entry each; the Dead set covers all three winters, under the snow and through the thaw. Its grass placement does not change with the season, so that part stays mounted year-round and is not a seasonal entry. |
 | [Grizzly's CCon Overhaul](https://www.moddb.com/mods/stalker-anomaly/addons/grizzlys-ccon-overhaul) | `spring` / `summer` / `autumn` / the three winters | A standalone overhaul of C Consciousness, so it replaces it. Install it once per season, naming each install for its season, and give each install one entry; Dead covers all three winters. Each install carries its own grass placement, so the warm ones can take Overgrown (grass on the roads too) while Dead keeps the Default. |
@@ -759,8 +759,10 @@ survival system (see **Switch with care** under
 if you want the survival system, keep it in a mod of its own that stays on all year.
 
 **The quick way: `configure.bat`'s Set up INVERNO.** On the Seasonal mods step, **Set up
-INVERNO...** takes INVERNO's archive from MO2's downloads folder (the December 2026 build on
-its Google Drive, `Project INVERNO.7z`, or an earlier one) and unpacks it into three mods:
+INVERNO...** takes INVERNO's archive from MO2's downloads folder and unpacks it into three
+mods. The archive is the one made for Atmospherics, `Project INVERNO.7z` on its Google Drive,
+linked in [INVERNO's thread](https://discord.com/channels/912320241713958912/1187868665975156756);
+the ones that come with an installer, on ModDB, are for MO2 to install.
 
 - **INVERNO (all year)**: its survival system - the scripts, items, text, particles, the
   `.db` its particles draw from, and the sounds and textures its scripts use. `play.bat`
@@ -827,12 +829,13 @@ Main page, on by default and shown when INVERNO is installed.
   preset back for that build; they need RC 1.2's particles, and an older INVERNO crashes
   with them as the save loads ("Particle effect or group doesn't exist",
   `inverno\snow_dust`), which `play.bat` now stops and names.
-- INVERNO's build of December 2026 is winter only: it has no preset, and on its own it keeps
-  every day a winter one, with no rain, no distant storms and a short day for the AI and the
-  lights, all year. With this mod, its season is this mod's: summer rains and has its long
-  days, spring and autumn are cold only below freezing, and the winters stay dry and short.
-  It also starts a new game on December 13, and plays snow steps of its own once snow has
-  settled.
+- INVERNO's December 2026 build for Atmospherics is winter only: it has no preset, and on its
+  own it keeps every day a winter one, with no rain, no distant storms and a short day for the
+  AI and the lights, all year. With this mod, its season is this mod's: summer rains and has
+  its long days, spring and autumn are cold only below freezing, and the winters stay dry and
+  short. It also starts a new game on December 13, and plays snow steps of its own once snow
+  has settled.
+- INVERNO 1.11's season is this mod's too: see [INVERNO 1.11](#inverno-111).
 
 INVERNO 1.09.11's weather key, on its MCM page and Backslash unless you change it, steps its
 snow by hand in the winters, as INVERNO ships it. If Backslash already does something in your
@@ -872,6 +875,41 @@ Gameplay that goes by rain still feels it: NPCs' shorter sight in a storm, guns 
 campfires, the AI taking cover, and a hot suppressor cooling and steaming with Silencer
 Overheat. Each copy keeps the rain it took out, and Seasons of the
 Zone hands it to those scripts alone, so the rain's sound and drops stay off.
+
+### INVERNO 1.11
+
+INVERNO 1.11 (December 2026) is the full version. It has its own weather, shaders and five
+seasons, and recolors the leaves, the grass and the ground as they change. It needs
+Atmospherics off, Screen Space Shaders 24 hotfix 2 and Modded Exes 2026.12.19 or newer: older
+exes crash while a level loads. To run it with this mod:
+
+- Install it with MO2, not with Set up INVERNO, and keep it on all year: its items stay in
+  saves. Its author puts it at the end of MO2's list and deletes the shader cache.
+- With its 4 Seasons option, take your seasonal grass, tree and ground textures out of the
+  calendar, INVERNO's winter textures included: 1.11 colors the same plants itself. If you use
+  another flora pack with it, keep that pack's summer version on all year.
+- **INVERNO follows the season**, on by default, gives 1.11 this mod's season and temperature.
+  Its own Season Mode and Season Duration then wait until you turn that switch off.
+
+| This mod's season | INVERNO 1.11's |
+|---|---|
+| Spring | Spring |
+| Summer | Summer |
+| Autumn | Early autumn, which still rains |
+| Winter, deep winter | Winter |
+| Late winter | Late autumn: bare and brown, no rain, and snow when it freezes |
+
+A season of your own is Winter when it has snow, else Spring.
+
+1.11's snow settles on the ground only at 0.5 °C or colder, by the temperature on the PDA's
+Seasons page. A winter pinned on a warm day has falling snow and bare ground.
+
+Both mods set the picture's colors and light, and this mod's win where both set the same thing.
+To have INVERNO's, turn off **Drive color and light** on this mod's MCM page. With
+Atmospherics on, use the version for Atmospherics instead.
+
+Seasons 2.13.0 and older give 1.11 the wrong season in spring, autumn and late winter. There,
+turn **INVERNO follows the season** off.
 
 ---
 

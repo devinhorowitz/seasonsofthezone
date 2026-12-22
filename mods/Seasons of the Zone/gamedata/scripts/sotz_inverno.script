@@ -27,14 +27,21 @@
 -- three winters winter, and a season of the player's own winter when it has snow. The value in
 -- INVERNO's options is left as the player set it, and stands again when this mod lets go.
 --
--- The season. INVERNO's build of December 2026 has no preset: its get_effective_season() always
--- answers 4, winter, and everything goes by that answer. Kept on all year, as the survival system
--- is, it would take the rain and the distant storms out of every summer, and give the AI and the
--- lights a winter day, 08:00 to 17:00. While this mod drives INVERNO, that answer is this mod's
--- season on INVERNO's own scale: 1 is never cold and has the long day, 4 is always cold and has
--- the short one, and 2, 3 and 5 are cold only below freezing. So summer is 1, spring 2, autumn 3,
--- the two snowy winters 4 and the thaw 5; a season of the player's own is 4 when it has snow,
--- else 2.
+-- The season. INVERNO's builds of December 2026 go by get_effective_season(), on a scale of their
+-- own: 1 summer, 2 early autumn, 3 late autumn, 4 winter, 5 spring. While this mod drives INVERNO,
+-- that answer is this mod's season on that scale. There are two such builds:
+--   the one for Atmospherics is winter only and always answers 4. Kept on all year, as the
+--   survival system is, it would take the rain and the distant storms out of every summer, and
+--   give the AI and the lights a winter day, 08:00 to 17:00. To it 1 is never cold and 4 always,
+--   and 2, 3 and 5 are cold only below freezing.
+--   1.11, which needs Atmospherics off, has all five. It colors the leaves, the grass and the
+--   ground by the answer, and takes the rain out of 3 and 4.
+-- So summer is 1 and spring 5; autumn is 2, which keeps its rain; the two snowy winters are 4; and
+-- the thaw is 3, bare and brown, since 5 is already green. A season of the player's own is 4 when
+-- it has snow, else 5.
+-- 1.11 also has picture settings for each season (gloss, contrast, its shaders' own values), and
+-- sets them where it rolls its temperature. This mod's temperature stands in for that step, so it
+-- asks for them there. Where both set a value, such as saturation, this mod's grade holds.
 --
 -- When this mod can't say, INVERNO's own value stands: a gate that doesn't know returns nil.
 
@@ -111,9 +118,9 @@ local function season_preset()
     return p
 end
 
--- The season on the scale of INVERNO's December build, for its get_effective_season()
-local EFFECTIVE = {summer = 1, spring = 2, autumn = 3, winter = 4, winter_snow = 4,
-                   late_winter = 5}
+-- The season on the scale of INVERNO's December builds, for their get_effective_season()
+local EFFECTIVE = {summer = 1, spring = 5, autumn = 2, winter = 4, winter_snow = 4,
+                   late_winter = 3}
 local effective_cached, effective_until = nil, -1
 
 -- read once a second like the switches; nil when this mod can't say
@@ -125,15 +132,15 @@ local function effective_season()
     local e = nil
     if s and s.key then
         e = EFFECTIVE[s.key]
-        if e == nil then e = (s.snow or 0) > 0 and 4 or 2 end
+        if e == nil then e = (s.snow or 0) > 0 and 4 or 5 end
     end
     effective_cached = e
     return e
 end
 
--- INVERNO's weather hooks, footsteps and snowfall all ask the freezing file's
--- get_effective_season() by name, so the one in its table is the one that runs. Its other two
--- answers, unused in that build, follow the first.
+-- INVERNO's files all ask the freezing file's get_effective_season() by name, so the one in its
+-- table is the one that runs. Its other two answers, how far a change of season has got and the
+-- season it goes to, say that none is under way.
 local function pin_season(mech)
     local own = mech.get_effective_season
     mech.get_effective_season = function(...)
@@ -168,6 +175,15 @@ local function gate_options(mcm, gates, sets)
     end
 end
 
+-- 1.11's picture settings for the season it's in; its own function does nothing when they are the
+-- ones already set, or when they are off on INVERNO's page
+local function follow_grading()
+    local g = rawget(_G, "inverno_season_grading")
+    if type(g) ~= "table" or type(g.apply_season_grading) ~= "function" then return end
+    local e = effective_season()
+    if e then pcall(g.apply_season_grading, e) end
+end
+
 -- INVERNO's actor_on_update calls update_ambient_temperature by name, so the one in its
 -- file's table is the one that runs
 local function feed_temperature(mech)
@@ -176,7 +192,25 @@ local function feed_temperature(mech)
         local c = on() and celsius()
         if not c then return roll(...) end
         mech.current_temperature_c = math.floor(c * 10 + 0.5) / 10
+        follow_grading()
     end
+end
+
+-- An option is off on INVERNO's page, read once a second like the switches. MCM writes a line to
+-- the log for every ask after an option that isn't there, such as the December builds' fog, so one
+-- that has no value is asked for once.
+local off_cached, off_until, unknown = {}, {}, {}
+local function turned_off(key)
+    if unknown[key] then return false end
+    local tg = time_global()
+    if tg < (off_until[key] or -1) then return off_cached[key] end
+    off_until[key] = tg + ON_MS
+    local mcm = rawget(_G, "project_inverno_mcm")
+    local v = nil
+    if type(mcm) == "table" and type(mcm.get_config) == "function" then v = mcm.get_config(key) end
+    if v == nil then unknown[key] = true end
+    off_cached[key] = v == false
+    return off_cached[key]
 end
 
 -- This mod holds INVERNO's snowfall (key "enable_snowfall") or just its fog ("enable_fog"):
@@ -184,10 +218,7 @@ end
 -- longer reads
 local function held(key)
     if not on() then return false end
-    if snowless() then return true end
-    local mcm = rawget(_G, "project_inverno_mcm")
-    return type(mcm) == "table" and type(mcm.get_config) == "function"
-        and mcm.get_config(key) == false
+    return snowless() or turned_off(key)
 end
 
 -- INVERNO's snowfall file, under the lowercase name the game loads every script by. Its

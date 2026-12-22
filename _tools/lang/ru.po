@@ -8116,6 +8116,12 @@ msgctxt "the barometer's face"
 msgid "DRY"
 msgstr "СУШЬ"
 
+#. "Install a new mod from archive" is an item of MO2's menu
+#: inverno_setup.py
+#, python-format
+msgid "%s is the INVERNO that comes with an installer. This sets up the one made for Atmospherics, \"Project INVERNO.7z\" on INVERNO's Google Drive. MO2 installs the other: Install a new mod from archive. INVERNO 1.11 needs Atmospherics off; the README's INVERNO section says how to run it with Seasons."
+msgstr "%s — это INVERNO с установщиком. Здесь настраивается версия для Atmospherics: \"Project INVERNO.7z\" на Google Диске INVERNO. Версию с установщиком ставит MO2 («Установить мод из архива»). INVERNO 1.11 требует отключить Atmospherics; как запускать её вместе с Seasons, написано в README, в разделе об INVERNO."
+
 #: inverno_setup.py
 #, python-format
 msgid "%s isn't Project INVERNO's base module: it has no INVERNO scripts."
