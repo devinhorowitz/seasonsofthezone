@@ -161,14 +161,14 @@ def t_the_config_is_read_fresh_every_time():
         st = os.stat(path)
         import subprocess
         # without -B, as play.bat runs it: the old import would cache this version
-        subprocess.run([sys.executable, os.path.join(d, "_tools", "season.py"), "status"],
-                       capture_output=True, cwd=d)
+        ask = [sys.executable, os.path.join(d, "_tools", "season.py"), "status", "--season", "autumn"]
+        r = subprocess.run(ask, capture_output=True, text=True, cwd=d)
+        assert "(today: off)" in r.stdout, "the first config wasn't read:\n" + r.stdout + r.stderr
         io.open(path, "w", encoding="utf-8").write(b)
         os.utime(path, (st.st_atime, st.st_mtime))
-        r = subprocess.run([sys.executable, os.path.join(d, "_tools", "season.py"), "status"],
-                           capture_output=True, text=True, cwd=d)
+        r = subprocess.run(ask, capture_output=True, text=True, cwd=d)
         out = r.stdout + r.stderr
-        # 2026-09-25 is autumn, so the new version switches Winter Pack on
+        # autumn, whatever today is, so the new version switches Winter Pack on
         assert "(today: on)" in out, "ran the old config:\n" + out
     return "a second save in the same second, same size, is what runs"
 
@@ -254,7 +254,7 @@ def t_gaps_in_the_texture_sets_do_not_stop_a_launch():
     with tempfile.TemporaryDirectory() as d:
         tc.install(d, config=cfg(LAYOUT=layout))
         with_archive(d)
-        rc, out = status(d, "apply")
+        rc, out = status(d, "apply", "--season", "autumn")
         assert rc == 0, out
         assert "not in mods/ - left alone" in out, out
         assert "no option for autumn in LAYOUT - what it has stays" in out, out
