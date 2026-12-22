@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.13.0 — 2026-12-22
 
 For G.A.M.M.A. 0.9.5.1 and INVERNO's December 2026 build.
 

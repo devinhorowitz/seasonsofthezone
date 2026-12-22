@@ -123,13 +123,13 @@ TOGGLE_MODS = {
     # the visual mods.
     "Swamp Ground Fog (seasonal)": {
         "when": ("spring", "autumn", "late_winter"),
-        "above": "Atmospherics 2.69 RC7.7 SSS24",
+        "above": "Atmospherics 2.69 hotfix 1 SSS24",
     },
     # Deep winter only: `winter` is first snowfall on bare ground. Four mods ship
     # actor/step sounds; this one is the highest.
     "Winter Footsteps (seasonal)": {
         "when": ("winter_snow",),
-        "above": "MovementSFX 2026.09.27 - oleh5230",
+        "above": "Oleh's NPC Footstep Sounds",
     },
     # Above both INVERNO mods, not just the map mods: INVERNO ships its own grayscale
     # textures/ui/ui_global_map.dds and is on in the same seasons.
@@ -175,7 +175,7 @@ TOGGLE_MODS = {
     },
     "No Rain in Winter (seasonal)": {
         "when": ("winter", "winter_snow"),
-        "above": "Weather Expansion for Atmospherics",
+        "above": "Atmospherics 2.69 hotfix 1 SSS24",
     },
     "Winterized Zone Maps (seasonal)": {
         "when": ("winter", "winter_snow", "late_winter"),
@@ -258,5 +258,5 @@ SEASON_ACCENTS_ON_PACKS = True
 # specific name on that day, or "else". configure.bat writes this.
 MCM_SETTINGS = {
     "oleh_sounds/general/ice_patch": {"winter_snow": True, "else": False},
-    "oleh_sounds/weapons/ice_patch": {"winter_snow": True, "else": False},
+    "grok_casings_sounds/ice_patch": {"winter_snow": True, "else": False},
 }
