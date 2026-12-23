@@ -733,6 +733,8 @@ def world(date=(2026, 9, 22), mcm=None, standing=0, surge_left=4 * HOUR, weather
     g.getFS = lambda: lua.table_from({
         "exist": lambda self, alias, name: (alias, name) in files,
         "update_path": lambda self, alias, name: files.get((alias, name), name),
+        "file_list_open": lambda self, *a: lua.table_from({"Size": lambda self: 0,
+                                                           "Free": lambda self: None}),
         "file_list_open_ex": lambda self, *a: lua.table_from({"Size": lambda self: 0})})
     g.FS = lua.table_from({"FS_ListFiles": 1, "FS_RootOnly": 2})
     g.bit_or = lambda a, b: int(a) | int(b)

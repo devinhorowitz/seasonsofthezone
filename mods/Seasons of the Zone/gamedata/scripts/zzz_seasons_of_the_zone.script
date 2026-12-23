@@ -943,24 +943,26 @@ local function preset_paths()
     local paths = {}
     local ok, err = pcall(function()
         local fs = getFS()
-        local flist = fs:file_list_open_ex("$app_data_root$",
-                                           bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*.ltx")
-        for i = 0, flist:Size() - 1 do
-            local name = flist:GetAt(i):NameFull()
+        -- file_list_open, not file_list_open_ex. The _ex listing makes the engine read the
+        -- folder again and skip its subfolders, so it forgets every file in them: the saves,
+        -- and the compiled shaders, which it then compiled again at every start.
+        local flist = fs:file_list_open("$app_data_root$",
+                                        bit_or(FS.FS_ListFiles, FS.FS_RootOnly))
+        for i = 0, (flist and flist:Size() or 0) - 1 do
+            local name = flist:GetAt(i)
             local stem = name:lower():match("^(.+)%.ltx$")
             if stem and stem ~= "user" then
                 local path = fs:update_path("$app_data_root$", name)
                 if read_preset(path) then paths[stem] = path end
             end
         end
+        if flist then flist:Free() end
     end)
     if not ok then say("!could not list presets in appdata: " .. tostring(err)) end
 
-    -- Listing $app_data_root$ costs the engine its registry for the savedgames
-    -- folder underneath it, and CALifeUpdateManager::load then fatals with "Cannot
-    -- find the specified saved game" on a save that is plainly on disk. MCM calls
-    -- on_mcm_load at startup, so this runs on every load, not only when the menu is
-    -- opened. Listing the leaf puts the registry back.
+    -- Another mod may still list appdata the _ex way. The engine then doesn't know the
+    -- saves, and CALifeUpdateManager::load fatals with "Cannot find the specified saved
+    -- game" on a save that is plainly on disk. Listing their own folder puts them back.
     pcall(function()
         getFS():file_list_open_ex("$game_saves$",
                                   bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*.scop")

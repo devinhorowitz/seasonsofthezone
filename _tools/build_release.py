@@ -791,31 +791,30 @@ def copytree(src, dst):
     return n
 
 
-def check_savedgames_repair(moddir):
-    """Listing $app_data_root$ costs the engine its registry for the savedgames folder
-    underneath it, and CALifeUpdateManager::load then fatals with "Cannot find the
-    specified saved game" on a save that is plainly on disk. MCM calls on_mcm_load at
-    startup, so it happens on every load, not only when the menu is opened. Every appdata
-    listing must be followed by a $game_saves$ listing that puts the registry back.
-
-    This shipped unguarded once and every save load crashed."""
+def check_file_listings(moddir):
+    """file_list_open_ex has the engine read a folder again and skip its subfolders, so it
+    forgets every file in them. On $app_data_root$ that cost the saves, whose loads then
+    crashed, and later the compiled shaders, which it compiled again at every start. Only
+    $game_saves$, a flat folder, may be listed that way; file_list_open lists any folder and
+    reads nothing again."""
     listed = 0
     for root, _, files in os.walk(moddir):
         for f in sorted(files):
             if not f.lower().endswith(".script"):
                 continue
             p = os.path.join(root, f)
-            lines = io.open(p, encoding="latin-1", newline="").read().splitlines()
-            for i, line in enumerate(lines):
-                if 'file_list_open_ex("$app_data_root$"' not in line:
-                    continue
+            # comments out, strings kept, lines where they were
+            code = re.sub(r"""("[^"\n]*"|'[^'\n]*')|--[^\n]*""", lambda m: m.group(1) or "",
+                          io.open(p, encoding="latin-1").read())
+            for m in re.finditer(r"\bfile_list_open_ex\b", code):
                 listed += 1
-                if 'file_list_open_ex("$game_saves$"' not in "\n".join(lines[i:i + 40]):
+                if not re.match(r"""\s*\(\s*(["'])\$game_saves\$\1""", code[m.end():]):
                     raise SystemExit(
-                        "  refusing to package: %s lists $app_data_root$ at line %d and\n"
-                        "  never re-lists $game_saves$. Saves would stop loading."
-                        % (os.path.basename(p), i + 1))
-    print("  savedgames guard       %3d appdata listing(s), each repaired" % listed)
+                        "  refusing to package: %s, line %d, uses file_list_open_ex on something\n"
+                        "  other than $game_saves$. The engine would forget the files in that\n"
+                        "  folder's subfolders. Use file_list_open."
+                        % (os.path.basename(p), code.count("\n", 0, m.start()) + 1))
+    print("  file listings          %3d of the _ex kind, saves only" % listed)
 
 
 def main():
@@ -836,7 +835,7 @@ def main():
     if os.path.isfile(wx):
         os.remove(wx)       # this machine's fetched day; without it the game models one
     neutralise_generated(STAGE)
-    check_savedgames_repair(os.path.join(STAGE, "gamedata"))
+    check_file_listings(os.path.join(STAGE, "gamedata"))
 
     td = os.path.join(STAGE, "_tools")
     os.makedirs(td)

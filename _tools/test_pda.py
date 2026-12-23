@@ -754,9 +754,8 @@ end
 FS = {FS_ListFiles = 1, FS_RootOnly = 2}
 function bit_or(a, b) return a + b end
 function getFS()
-    return {file_list_open_ex = function()
-        return {Size = function() return 0 end}
-    end}
+    local function empty() return {Size = function() return 0 end, Free = function() end} end
+    return {file_list_open = empty, file_list_open_ex = empty}
 end
 function AddScriptCallback() end
 function SendScriptCallback() end
