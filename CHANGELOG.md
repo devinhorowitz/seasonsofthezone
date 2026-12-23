@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.14.1 — 2026-12-23
+
+- **The game keeps its compiled shaders between starts.** Listing the color grade presets in
+  `appdata/` made the game forget the shaders saved there, so it compiled them again. With
+  upscaling on, that was most of them at every start, and in one test it added 28 seconds to
+  the loading. A preset you copy into `appdata/` while the game is running now shows up after
+  a restart.
+
 ## 2.14.0 — 2026-12-22
 
 For LUT packs that stack several LUTs in one file.
