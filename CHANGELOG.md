@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.15.0 — 2026-12-24
 
 - **Works with Melancholy Weathers.** PIPNIK's weather overhaul takes Atmospherics' place.
   With it in, **Weather odds follow the season** tips its odds, the Forecast page reads its
