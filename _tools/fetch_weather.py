@@ -1,16 +1,15 @@
 """Pull the real weather and leave it where the game can read it.
 
 Seasons of the Zone already runs its calendar on real dates. This closes the loop on
-temperature: instead of climate normals, the day's high and low come from what the place
-is actually doing - Chornobyl, unless configure.bat has picked another. The in-game curve
-between them is still modeled - the game's day is accelerated and its sky is
-Atmospherics', so only the endpoints are real.
+temperature: instead of climate normals, the day's high and low, and the air at each of its
+hours, come from what the place is actually doing - Chornobyl, unless configure.bat has
+picked another. The game's day is accelerated, so its 14:00 reads the place's 14:00 of today.
 
 It also leaves the next 24 hours of the sky, by the hour on this PC's clock, for add-ons that
 run the game's clock on real time: Real Time Zone reads them. Seasons itself reads the day.
 
 What leaves the machine: the latitude and longitude of that place. No account, no key, no
-identifiers. The response is under 10 KB. For a place picked in configure.bat, the
+identifiers. The response is about 11 KB. For a place picked in configure.bat, the
 first run there also asks for its last ten years of daily highs and lows, once, so the
 game can model its climate on days without a connection.
 
@@ -70,7 +69,7 @@ DEFAULT = {"name": "Chornobyl", "lat": 51.2763, "lon": 30.2219}
 URL = ("https://api.open-meteo.com/v1/forecast"
        "?latitude=%s&longitude=%s"
        "&daily=temperature_2m_max,temperature_2m_min,weather_code"
-       "&hourly=weather_code"
+       "&hourly=weather_code,temperature_2m"
        "&timezone=auto&past_days=1&forecast_days=%d")
 # as many days ahead as Open-Meteo gives: the game reads each day's row while it lasts, so a
 # launch without play.bat, or without a connection, keeps the real forecast that long. The
@@ -340,6 +339,21 @@ def place_today(payload, now=None):
     return (now.astimezone(datetime.timezone.utc) + offset).date().isoformat()
 
 
+def to_air(payload):
+    """The air at each hour of the days Open-Meteo has all 24 of, on the place's own clock:
+    {date: [24 temperatures]}. A day short of an hour is left out, and the game models the
+    curve between its high and low."""
+    h = payload.get("hourly") or {}
+    days = {}
+    for t, c in zip(h.get("time") or [], h.get("temperature_2m") or []):
+        try:
+            at = datetime.datetime.strptime(str(t), "%Y-%m-%dT%H:%M")
+            days.setdefault(at.date().isoformat(), {})[at.hour] = float(c)
+        except (TypeError, ValueError):
+            continue
+    return {d: [v[i] for i in range(24)] for d, v in days.items() if len(v) == 24}
+
+
 def to_hours(payload, now=None, tz=None):
     """The sky for each of the next HOURS hours on this PC's clock, from the one it is now:
     [(hour, cycle)], the hour 0-23. Open-Meteo gives the place's hours in the place's own
@@ -397,10 +411,9 @@ HEAD = """; Seasons of the Zone - the real weather, at the place set in configur
 ; hand-edit: the next run overwrites it. Deleting it is safe - the game falls back to
 ; climate normals and marks the reading as modeled.
 ;
-; Only the day's endpoints are real. The curve between them is modeled, because the
-; game's day is accelerated and its sky belongs to Atmospherics, not to the real place.
 ; [forecast] keeps the days ahead, so the game has them while play.bat isn't run, and
-; the day before the place's today, which can be this PC's today.
+; the day before the place's today, which can be this PC's today. [temperatures] is the air
+; through those days, hour by hour on the place's clock: the game's 14:00 reads its 14:00.
 ; [hourly] is the sky for the next 24 hours on this PC's clock, for add-ons that run the
 ; game's clock on real time (Real Time Zone).
 
@@ -435,6 +448,12 @@ FORECAST = """
 %s
 """
 
+# the air through those days, one a line: date = 24 temperatures, 00:00 to 23:00 there
+AIR = """
+[temperatures]
+%s
+"""
+
 # a place's own climate, for days without a reading: mean daily high, low by month
 NORMALS = """
 [normals]
@@ -450,11 +469,11 @@ start        = %s
 """
 
 
-def write(rows, place=DEFAULT, norms=None, hours=None, start=None, today=None):
-    """The file for `place`: today and tomorrow when `rows` has them, the next hours of the
-    sky when `hours` has them, and the place's own normals when there are any. With no rows
-    the game models the day from the normals. `today` is the place's date: [weather] is its
-    row, or the first row without one."""
+def write(rows, place=DEFAULT, norms=None, hours=None, start=None, today=None, air=None):
+    """The file for `place`: today and tomorrow when `rows` has them, the air by the hour for
+    the days in `air`, the next hours of the sky when `hours` has them, and the place's own
+    normals when there are any. With no rows the game models the day from the normals.
+    `today` is the place's date: [weather] is its row, or the first row without one."""
     # "_" for each space: X-Ray's reader drops the spaces in a value, and sotz_api turns the
     # underscores back
     fields = {"name": shown_name(place["name"]).replace(" ", "_"), "lat": place["lat"],
@@ -472,6 +491,10 @@ def write(rows, place=DEFAULT, norms=None, hours=None, start=None, today=None):
             n_freezing="true" if nxt["low"] <= 0.0 else "false")
         body += FORECAST % "\n".join("%-12s = %.1f, %.1f, %s" % (r["date"], r["high"], r["low"],
                                                                   r["cycle"]) for r in rows)
+        kept = [r["date"] for r in rows if air and r["date"] in air]
+        if kept:
+            body += AIR % "\n".join("%-12s = %s" % (d, ", ".join("%.1f" % c for c in air[d]))
+                                    for d in kept)
     if rows and hours:
         when = start or datetime.datetime.now().replace(minute=0, second=0, microsecond=0)
         body += HOURLY % (when.strftime("%Y-%m-%dT%H:%M"),
@@ -593,7 +616,11 @@ def main():
     except Exception:
         hours = []
     try:
-        write(rows, place, norms, hours, today=place_today(payload))
+        air = to_air(payload)
+    except Exception:
+        air = {}
+    try:
+        write(rows, place, norms, hours, today=place_today(payload), air=air)
     except Exception as e:
         print("  " + _("could not write season_weather.ltx (%s) - carrying on")
               % type(e).__name__)

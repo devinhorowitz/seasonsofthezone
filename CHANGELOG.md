@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **The temperature is the real one, hour by hour.** The game's 14:00 now reads the real 14:00
+  of today at your weather place. Before, only the day's high and low were real: the hours
+  between were modeled, and the game's sky moved them by up to 3.5 °C. A day without a reading
+  is still modeled, and only there does a storm read colder.
+- **INVERNO's cold comes and goes by itself.** It takes that same number, so INVERNO's own rule
+  bites when the real air is at -10 °C or below, and lets go as it warms.
+- **One snowfall.** With INVERNO's survival system beside the older snowfall addon this mod
+  patches, only the addon's snow falls. There is nothing to turn off by hand. INVERNO 1.11
+  keeps its own.
+- **INVERNO's thermometer goes with the frost.** The build for Atmospherics shows it on days
+  that freeze and while you're still cold. INVERNO's key brings it up on any other day.
+
 ## 2.15.0 — 2026-12-24
 
 - **Works with Melancholy Weathers.** PIPNIK's weather overhaul takes Atmospherics' place.

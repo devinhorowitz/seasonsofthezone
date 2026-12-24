@@ -837,9 +837,11 @@ Main page, on by default and shown when INVERNO is installed.
   drifting snow, so this mod holds its snowfall itself: out of season the snow and fog fade
   out, its sky stays clear, and its weather key does nothing.
 - With INVERNO's winter mechanics update (October 2026, linked from its ModDB page), its
-  temperature is this mod's, the one the PDA shows: the real weather on the game's clock.
-  INVERNO's own rule does the rest: outdoors at -10 °C or below you freeze, above it you
-  warm. So the cold bites only on the coldest real nights.
+  temperature is this mod's, the one the PDA shows: the real air at that hour of today, with
+  nothing added. INVERNO's own rule does the rest: outdoors at -10 °C or below you freeze,
+  above it you warm, and above zero your frozen drinks thaw. So its cold comes with a real one
+  and goes with it, with nothing to switch. By the last ten years at Chornobyl, about one day
+  in five of January and February gets that cold, and one in twenty-five of December and March.
 - Without that update, INVERNO keeps its own temperatures, always below zero, and its cold
   runs only on days that freeze.
 - With INVERNO's update of November 2026 (on its Google Drive, copied over the installed
@@ -855,8 +857,9 @@ Main page, on by default and shown when INVERNO is installed.
   own it keeps every day a winter one, with no rain, no distant storms and a short day for the
   AI and the lights, all year. With this mod, its season is this mod's: summer rains and has
   its long days, spring and autumn are cold only below freezing, and the winters stay dry and
-  short. It also starts a new game on December 13, and plays snow steps of its own once snow
-  has settled.
+  short. Its thermometer is on the screen on days that freeze and while you're still cold;
+  INVERNO's key, K unless you change it, brings it up on any other day. It also starts a new
+  game on December 13, and plays snow steps of its own once snow has settled.
 - INVERNO 1.11's season is this mod's too: see [INVERNO 1.11](#inverno-111).
 
 INVERNO 1.09.11's weather key, on its MCM page and Backslash unless you change it, steps its
@@ -869,8 +872,8 @@ None of INVERNO's options is written: one you turn off on its MCM page stays off
 mechanics are on as it installs, so a character can start freezing with no warning;
 **Winter Mechanics for Project INVERNO** turns them off, safely mid-game, though drinks
 that froze stay frozen until it is back on, since thawing at a campfire is part of them.
-With the patched addon, turn INVERNO's snowfall off on its MCM page, or the two snows
-stack.
+Beside the older snowfall addon this mod patches, INVERNO's own snow holds off, so only one
+falls; its weather key does nothing then.
 
 **Snow, not rain.** Snow falls in the rain and storm weathers, and they keep raining: a
 weather's rain is set in its own file, where no script reaches it. To take it out in the
@@ -1072,11 +1075,11 @@ Details and recovery: [docs/LOAD-ORDER.md](docs/LOAD-ORDER.md).
 Seasons of the Zone is by **Devin Horowitz**, MIT license.
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/), under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the day's high and low, and, for
-a place you pick, its climate over the last ten years, which contains modified Copernicus
-Climate Change Service information. The place search is based on
-[GeoNames](https://www.geonames.org/) (CC BY 4.0). The game moves the temperature with its
-own sky, so what the PDA shows is Open-Meteo's, changed.
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the day's high and low, the air
+at each hour, and, for a place you pick, its climate over the last ten years, which contains
+modified Copernicus Climate Change Service information. The place search is based on
+[GeoNames](https://www.geonames.org/) (CC BY 4.0). The PDA shows Open-Meteo's temperatures
+rounded, and drawn straight between one hour and the next.
 
 No third-party assets are included. The texture, snowfall and soundscape layers read mods
 you install yourself, and the configuration ships empty. INVERNO's `yawm_snowfall.script`

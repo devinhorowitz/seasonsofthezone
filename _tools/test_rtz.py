@@ -185,6 +185,37 @@ def t_the_file_gets_the_hours_with_the_day():
 
 
 @case
+def t_the_file_gets_the_air_by_the_hour():
+    """[temperatures]: a line for each day Open-Meteo has all 24 hours of, on the place's own
+    clock, whatever this PC's; a day short of one, or with a hole, has none."""
+    days = ["2026-12-24", "2026-12-25", "2026-12-26"]
+    times = ["%sT%02d:00" % (d, h) for d in days for h in range(24)]
+    air = [round(-0.5 * i + 3, 1) for i in range(72)]
+    air[30] = None                                  # the 25th's 06:00
+    payload = {"utc_offset_seconds": 7200, "hourly": {"time": times[:-1],
+                                                      "temperature_2m": air[:-1]}}
+    got = fw.to_air(payload)
+    assert got == {days[0]: air[:24]}, got          # the 26th is short of its last hour
+    assert fw.to_air({}) == {} and fw.to_air({"hourly": {"time": times}}) == {}
+    rows = [{"date": d, "high": 3.0, "low": -8.5, "cycle": "snow"} for d in days]
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, "season_weather.ltx")
+        was = fw.OUTS
+        fw.OUTS = [out]
+        try:
+            fw.write(rows, fw.DEFAULT, None, [], air=got)
+            s = tp.sections(out)
+            fw.write(rows, fw.DEFAULT, None, [], air={"2020-01-01": air[:24]})
+            other = tp.sections(out)
+        finally:
+            fw.OUTS = was
+    line = [float(x) for x in s["temperatures"][days[0]].split(",")]
+    assert list(s["temperatures"]) == [days[0]] and line == air[:24], s["temperatures"]
+    assert "temperatures" not in other, "a day the file has no row for"
+    return "24 readings for a whole day; a hole or a missing hour leaves the day out"
+
+
+@case
 def t_the_fetcher_writes_the_hours():
     with tempfile.TemporaryDirectory() as d:
         ltx = tp.sandbox(d)
@@ -202,7 +233,8 @@ def hourly_get(url, timeout=12):
     return {"utc_offset_seconds": off,
             "daily": {"time": [now.date().isoformat()], "temperature_2m_max": [10.0],
                       "temperature_2m_min": [2.0], "weather_code": [3]},
-            "hourly": {"time": times, "weather_code": [0 if i % 2 else 61 for i in range(96)]}}
+            "hourly": {"time": times, "weather_code": [0 if i % 2 else 61 for i in range(96)],
+                       "temperature_2m": [i / 10.0 for i in range(96)]}}
 fw.get = hourly_get
 sys.argv = ["fetch_weather.py"]
 fw.main()
@@ -215,7 +247,10 @@ fw.main()
         assert rc == 0, out
         s = tp.sections(ltx)
     asked = [l for l in out.splitlines() if l.startswith("ASKED")][0]
-    assert "hourly=weather_code" in asked, asked
+    assert "hourly=weather_code,temperature_2m" in asked, asked
+    # the fake's day is today, the second of its four: 2.4 at midnight, 4.7 at 23:00
+    (air,) = s.get("temperatures", {"": ""}).values()
+    assert [float(x) for x in air.split(",")] == [i / 10.0 for i in range(24, 48)], air
     hour = int([l for l in out.splitlines() if l.startswith("HOUR")][0].split()[1])
     h = s.get("hourly", {})
     keys = sorted(int(k) for k in h if k.isdigit())

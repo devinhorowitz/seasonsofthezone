@@ -52,37 +52,41 @@ Current version: **1**.
   cycle = "cloudy", unit = "C", source = "observed", place = "Chornobyl" }
 ```
 
-**The real world sets the base; the in-game sky moves it.** Those are two systems and the
-page keeps them straight.
+**The real world sets it.** The weather and the temperature are two systems, and the page
+keeps them straight.
 
 *Weather* — what is falling on you, how the light looks, when it turns — is Atmospherics'
 alone. Nothing about Chornobyl's actual clouds touches the ribbon, the glyphs or the
 barometer, because the sky the player is standing in is the game's.
 
-*Temperature* starts outside. Anomaly has no ambient temperature at all, so there is
+*Temperature* comes from outside. Anomaly has no ambient temperature at all, so there is
 nothing in game for an external reading to contradict, and `fetch_weather.py` supplies the
-real day's high and low - Chornobyl's, or those of the place the player picked in
-`configure.bat` - from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0; a mod that
-shows these numbers should credit it too). Then the in-game sky has its say: cloud squeezes the swing toward
-the mean, rain and storm drag the whole day down. A storm reading the same as clear sky
-would be a number that is real but inert.
+real day's high and low and the air at each of its hours - Chornobyl's, or those of the place
+the player picked in `configure.bat` - from [Open-Meteo.com](https://open-meteo.com/) (CC BY
+4.0; a mod that shows these numbers should credit it too). The game's 14:00 reads the real
+14:00 of today, straight between one hour and the next, under any sky.
+
+A day with no reading is modeled from the place's climate, which only knows the month. There
+the in-game sky has its say: cloud squeezes the swing toward the mean, rain and storm drag the
+whole day down. Up to 2.15.0 the sky moved a real day the same way, and the hours between its
+high and low were modeled.
 
 | field | |
 |---|---|
-| `base_low` / `base_high` | what the station said |
-| `low` / `high` / `now` | after the in-game sky moved it |
-| `sky_shift` | the gap, in whole degrees — negative when the weather is costing you |
+| `low` / `high` / `now` | the day's low and high, and the air now; modeled, after the in-game sky moved them |
+| `base_low` / `base_high` | the same before the sky moved them, so equal to `low` / `high` on a real day |
+| `sky_shift` | the gap, in whole degrees: 0 on a real day, negative when the sky makes a modeled one colder |
 | `source` | `observed` when a station reading was used, `model` when climate normals were |
 | `date` | the day the reading is for, `YYYY-MM-DD`; nil when modeled |
 | `fetched` | the day `play.bat` fetched it (2.0.0): `date` itself, or earlier when the day comes from the forecast it kept |
 | `place` | where the reading is from; modeled, whose climate the model is. nil for the built-in Chornobyl normals. Since 2.0.0 it can be a place the player picked, not only Chornobyl. |
 
-Off a 14 / 4 station reading, clear sky reads 14 at mid-afternoon and a storm reads 8.
-
 With no level loaded, `hour` is 12 and `cycle` is `nil`.
 
-The curve between the endpoints runs on the **game** clock, because the day is accelerated:
-minimum just before dawn, maximum mid-afternoon, the rise compressed against the fall.
+`curve` is the next 24 hours on the **game** clock, from now: today's real hours, and past
+midnight the same day's again, since the game's day is shorter than the real one. A modeled
+day, or a reading without its hours, has its minimum just before dawn and its maximum in
+mid-afternoon, the rise compressed against the fall.
 
 ### The hooks
 
@@ -217,6 +221,17 @@ otherwise; on a held day it is `nil`, as RTZ stands aside.
 needs a storm cycle in the weathers). An add-on that sets the sky itself should leave it
 alone while this is set. Real Time Zone does, through this mod. It reads no weather
 manager, so it is cheap to call every frame.
+
+## `[temperatures]` in `season_weather.ltx`
+
+(Since the version after 2.15.0) A line for each day in `[forecast]`: its date and the air at
+00:00 to 23:00, in Celsius, on the place's own clock. `temperature()` reads today's. A day
+Open-Meteo doesn't have all 24 hours of has no line.
+
+```ini
+[temperatures]
+2026-12-24   = 3.5, 3.6, 3.5, … 24 in all
+```
 
 ## `[hourly]` in `season_weather.ltx`
 

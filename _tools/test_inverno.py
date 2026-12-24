@@ -207,6 +207,27 @@ function actor_on_update()
 end
 """
 
+# INVERNO's older snowfall addon, which this mod's patch gives the season
+OLDER = """
+-- stand-in for the addon's file
+function snowfall(weather) end
+"""
+
+# the HUD file: its step draws the reading while inverno_hud_visible, which its key flips
+HUD = """
+-- stand-in for INVERNO's HUD file
+drawn = nil
+broken = false
+function update_universal_hud_metrics(trend)
+    if broken then error("hud") end
+    drawn = inverno_freezing_mechanic.inverno_hud_visible
+end
+function key()
+    local m = inverno_freezing_mechanic
+    m.inverno_hud_visible = not m.inverno_hud_visible
+end
+"""
+
 # X-Ray gives each file its own table and exposes it under the file's name
 LOADER = """
 function (src, name, shared)
@@ -239,14 +260,15 @@ os.time = function(t) if t == nil then return now end return real_time(t) end
 
 
 def world(version="update", bridge=True, inverno=True, mcm=None, units=None, month=1,
-          day=15, twin=False, options=True, season=None, **kw):
+          day=15, twin=False, options=True, season=None, older=False, **kw):
     """The data layer and sotz_api as test_api builds them on the given day, MCM's saved values
     by full path, INVERNO's stand-ins and the bridge. Version "1.09.11" loads its snowfall
     file under the lowercase name the game gives every script; twin adds the second copy the
     game loads when INVERNO's freezing file asks for it as Inverno_snowfall_system. Version
     "preset" is the November 2026 update with its Season Preset; "december" is the December
     2026 build, winter only, with its weather hooks; "1.11" is the one for a game without
-    Atmospherics, with its flora too. season, a Lua table, stands in for sotz_api.season()."""
+    Atmospherics, with its flora too. season, a Lua table, stands in for sotz_api.season();
+    older adds the older snowfall addon."""
     lua, g = ta.build(units=units, **kw)
     year = int(ta._pinned(month, day)[:4])
     lua.execute(PIN % (year, month, day))
@@ -274,6 +296,11 @@ def world(version="update", bridge=True, inverno=True, mcm=None, units=None, mon
                 load(SNOWFALL_11, "Inverno_snowfall_system", g)
         else:
             load(SNOWFALL, "Inverno_snowfall_system", g)
+        if version in ("december", "1.11"):
+            g.inverno_freezing_mechanic.inverno_hud_visible = True
+            load(HUD, "inverno_hud", g)
+    if older:
+        load(OLDER, "yawm_snowfall", g)
     if bridge:
         load(BRIDGE, "sotz_inverno", g)
         g.sotz_inverno.on_game_start()
@@ -792,6 +819,93 @@ def t_the_december_build_as_it_ships_when_switched_off_or_unsure():
     assert p.inverno_freezing_mechanic.get_effective_season is None, \
         "a build without it gets none"
     return "either switch off, or no season: winter, as it ships; no answer added elsewhere"
+
+
+@case
+def t_no_sky_in_the_game_moves_what_inverno_reads():
+    """-9 C out there is not cold enough for INVERNO's rule, and a storm in the game doesn't
+    make it so; -10 is, under a clear sky."""
+    def day(low):
+        return {"high": low + 6.0, "low": low, "cycle": "clear", "date": ta._pinned(1, 15),
+                "place": "Chornobyl"}
+    for sky in ("clear", "rain", "storm"):
+        got = run(world(version="december", hour=5.0, cycle=sky, observed=day(-9.0)))
+        assert got == (-9.0, 0.0), (sky, got)
+        got = run(world(version="december", hour=5.0, cycle=sky, observed=day(-10.0)))
+        assert got[0] == -10.0 and got[1] > 0, "control: %s %r" % (sky, got)
+    return "-9 is -9 in a storm, and nobody freezes; at -10 the cold bites"
+
+
+@case
+def t_one_snowfall_beside_the_older_addon():
+    """With the older snowfall addon in too, INVERNO's own snow holds off; without it, or on
+    1.11, whose snow settles, it falls."""
+    g = world(version="december", month=1, older=True)
+    assert drawn(g) == [] and option(g, "enable_snowfall") is False, drawn(g)
+    g.inverno_snowfall_system.toggle_next_weather_state()
+    assert drawn(g) == [], "its key: %r" % drawn(g)
+    assert drawn(world(version="december", month=1)) == ALL, "control: alone"
+    full = world(version="1.11", month=1, older=True)
+    assert drawn(full) == ALL and option(full, "enable_snowfall") is not False, drawn(full)
+    off = world(version="december", month=1, older=True, mcm={"seasons_zone/main/inverno": False})
+    assert drawn(off) == ALL, "control: this mod's switch off"
+    return "none beside it; INVERNO's own alone, on 1.11, and when let go"
+
+
+def thermometer(g, trend="neutral"):
+    g.inverno_hud.update_universal_hud_metrics(trend)
+    return g.inverno_hud.drawn
+
+
+@case
+def t_the_thermometer_comes_and_goes_with_the_frost():
+    """The winter-only build's reading: on the screen on a day that freezes and while still
+    cold, gone on a mild one, back with INVERNO's key, and the player's own pick, which the
+    save keeps, is never changed."""
+    def visible(g):
+        return g.inverno_freezing_mechanic.inverno_hud_visible
+    cold = world(version="december", month=1, observed=FROST_DAY, hour=15.0)
+    assert thermometer(cold) is True, "a day that freezes, at +2"
+    g = world(version="december", month=9, observed=MILD_DAY)
+    assert thermometer(g) is False and visible(g) is True, (g.inverno_hud.drawn, visible(g))
+    g.inverno_hud.key()
+    assert thermometer(g) is True and thermometer(g) is True and visible(g) is True, "the key"
+    g.inverno_hud.key()
+    assert thermometer(g) is False and visible(g) is True, "the key again"
+    g.inverno_freezing_mechanic.freeze_level = 0.3
+    assert thermometer(g) is True, "still cold on a mild day"
+    # hidden by the player in the winter: it stays so, and the key there is INVERNO's own
+    cold.inverno_hud.key()
+    assert thermometer(cold) is False and visible(cold) is False
+    # the frost comes back after a mild spell in which the player had asked for it
+    w = world(version="december", month=9, observed=MILD_DAY)
+    thermometer(w)
+    w.inverno_hud.key()
+    assert thermometer(w) is True
+    real = w.sotz_api.temperature
+    w.sotz_api.temperature = w.load("return {frost = true, curve = {-5.0}, unit = 'C'}")
+    assert thermometer(w) is True and visible(w) is True
+    w.sotz_api.temperature = real
+    assert thermometer(w) is False, "asked for in the last mild spell, not in this one"
+    # controls: as it ships, let go, and 1.11
+    assert thermometer(world(version="december", bridge=False, month=9, observed=MILD_DAY)) is True
+    assert thermometer(world(version="december", month=9, observed=MILD_DAY,
+                             mcm={"seasons_zone/main/inverno": False})) is True
+    assert thermometer(world(version="1.11", month=9, observed=MILD_DAY)) is True
+    return "up in the frost, gone when mild, INVERNO's key either way, the save's pick kept"
+
+
+@case
+def t_an_error_in_inverno_s_hud_leaves_the_pick():
+    g = world(version="december", month=9, observed=MILD_DAY)
+    g.inverno_hud.broken = True
+    try:
+        thermometer(g)
+        raise SystemExit("the step's error was swallowed")
+    except Exception as e:
+        assert "hud" in str(e), e
+    assert g.inverno_freezing_mechanic.inverno_hud_visible is True
+    return "INVERNO's error is passed on, and what the save keeps is put back"
 
 
 def main_page(with_inverno):

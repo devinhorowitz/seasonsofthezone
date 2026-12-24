@@ -573,31 +573,76 @@ def t_units_convert():
     return "0/10 C reads 32/50 F, and frost is unchanged by the unit"
 
 
-def t_sky_moves_the_base():
-    """The observation is the BASE; the in-game sky moves it.
-
-    Real world decides what kind of day it is, Atmospherics decides what standing in it
-    costs you - so a storm has to read colder than clear sky off the same station
-    numbers, and base_high/base_low have to keep saying what the station actually said.
+def t_sky_moves_a_modeled_day_only():
+    """A real day's numbers are what the air there does, so no sky in the game moves them.
+    A modeled day has only the month's climate, and the sky says what kind of day it is:
+    there a storm reads colder than clear sky, and base_high and base_low keep the climate's.
     """
     obs = {"high": 14.0, "low": 4.0, "cycle": "rain", "date": _pinned(9, 15),
            "place": "Chornobyl"}
-    _, g = build(hour=15.0, month=9, cycle="clear", observed=obs)
-    clear = g.sotz_api.temperature()
-    _, g = build(hour=15.0, month=9, cycle="storm", observed=obs)
-    storm = g.sotz_api.temperature()
+    keys = ("low", "high", "now", "base_low", "base_high", "sky_shift")
+    real, model = {}, {}
+    for sky in ("clear", "partly", "cloudy", "foggy", "rain", "storm"):
+        _, g = build(hour=15.0, month=9, cycle=sky, observed=obs)
+        t = g.sotz_api.temperature()
+        real[sky] = tuple(F(t, k) for k in keys) + (round(t.curve[1], 3), round(t.curve[8], 3))
+        _, g = build(hour=15.0, month=9, cycle=sky, observed=None)
+        t = g.sotz_api.temperature()
+        model[sky] = dict((k, F(t, k)) for k in keys)
+    assert set(real.values()) == {real["clear"]} and real["clear"][:6] == (4, 14, 14, 4, 14, 0), \
+        real
+    # the control: the same skies over the climate
+    clear, storm = model["clear"], model["storm"]
+    assert storm["now"] < clear["now"] and storm["sky_shift"] < 0 == clear["sky_shift"], model
+    assert storm["base_high"] == clear["base_high"] and storm["base_low"] == clear["base_low"]
+    return "14 under every sky on a real day; modeled, storm %d, clear %d" % (
+        storm["now"], clear["now"])
 
-    # the station's own numbers survive intact under either sky
-    assert F(clear, "base_high") == F(storm, "base_high") == 14, (
-        F(clear, "base_high"), F(storm, "base_high"))
-    assert F(clear, "base_low") == F(storm, "base_low") == 4
 
-    # but standing in the storm is colder, and the page can say by how much
-    assert F(storm, "now") < F(clear, "now"), (F(clear, "now"), F(storm, "now"))
-    assert F(storm, "sky_shift") < 0, F(storm, "sky_shift")
-    assert F(clear, "sky_shift") == 0, F(clear, "sky_shift")
-    return "storm reads %d, clear reads %d, base holds at 14/4" % (
-        F(storm, "now"), F(clear, "now"))
+# a real December day that is coldest at noon and warmest at midnight, as a front can make it,
+# which no model of a day would draw
+FRONT = [4.0, 3.0, 2.0, 1.0, 0.0, -1.0, -3.0, -5.0, -7.0, -9.0, -10.0, -11.0, -12.0, -11.0,
+         -10.0, -9.5, -9.0, -8.0, -8.0, -8.0, -7.0, -6.0, -6.0, -6.0]
+
+
+def t_the_real_hours():
+    """fetch_weather.py's [temperatures]: the game's hour reads the same hour of the real day,
+    straight between one and the next, whatever the sky; the curve is those 24 from now on,
+    and `rising` goes by them. A line short of an hour is not used."""
+    def at(hour, line, cycle="storm"):
+        secs = {"weather": {"date": _pinned(12, 15), "high": "4.0", "low": "-12.0",
+                            "cycle": "snow", "place": "Chornobyl"},
+                "forecast": {_pinned(12, 15): "4.0,-12.0,snow"}}
+        if line:
+            secs["temperatures"] = {_pinned(12, 15): line}
+        lua, g = build(hour=hour, month=12, cycle=cycle)
+        g.ini_file = lambda name: lua.table_from({
+            "section_exist": lambda self, s: s in secs,
+            "line_exist": lambda self, s, k: k in secs.get(s, {}),
+            "r_float_ex": lambda self, s, k: (float(secs[s][k]) if k in secs.get(s, {})
+                                              else None),
+            "r_string_ex": lambda self, s, k: secs.get(s, {}).get(k)})
+        return g.sotz_api.temperature()
+    # the engine's reader drops the spaces of a value
+    line = ",".join("%.1f" % c for c in FRONT)
+    for hour in range(24):
+        t = at(float(hour), line)
+        got = [round(t.curve[i], 3) for i in range(1, 25)]
+        assert got == FRONT[hour:] + FRONT[:hour], (hour, got)
+        assert F(t, "source") == "observed" and F(t, "sky_shift") == 0, (hour, F(t, "sky_shift"))
+    half = at(6.5, line).curve[1]
+    assert abs(half - -4.0) < 1e-6, half
+    night = at(23.5, line).curve[1]          # the day's end runs into its start
+    assert abs(night - -1.0) < 1e-6, night
+    assert F(at(9.0, line), "rising") is False and F(at(13.0, line), "rising") is True
+    assert F(at(17.0, line), "rising") is True, "three hours at -8, then warmer"
+    noon = at(12.0, line)
+    assert (F(noon, "low"), F(noon, "high"), F(noon, "now")) == (-12, 4, -12)
+    # the controls: with no hours, or 23 of them, the curve between the endpoints is modeled
+    for short in (None, line.rsplit(",", 1)[0]):
+        m = at(12.0, short)
+        assert F(m, "source") == "observed" and F(m, "now") > 0, (short, F(m, "now"))
+    return "-12 at noon by the real hours, above zero by the model; 23 hours aren't used"
 
 
 def t_bands_and_thaw():
@@ -714,7 +759,8 @@ CASES = [
     ("game's clock", t_the_game_s_clock_sets_the_real_weather_aside),
     ("units both shapes", t_units_both_shapes),
     ("units convert", t_units_convert),
-    ("sky moves the base", t_sky_moves_the_base),
+    ("a real day stands", t_sky_moves_a_modeled_day_only),
+    ("the real hours", t_the_real_hours),
     ("bands and thaw", t_bands_and_thaw),
     ("alert hook", t_alert_hook),
 ]

@@ -103,11 +103,10 @@ end
 local T_MIN_HOUR = 5.0        -- coldest, just before dawn
 local T_MAX_HOUR = 15.0       -- warmest, mid afternoon
 
--- What the in-game sky does to the day. The real Zone decides what kind of day it is;
--- Atmospherics decides what this hour of it feels like. Cloud holds heat in at night and
--- keeps it out by day, so it squeezes the swing toward the mean; rain and storms drag the
--- whole day down on top of that, which is the variance a player actually feels when the
--- weather turns on them.
+-- What the in-game sky does to a modeled day, one there is no reading of. Cloud holds heat
+-- in at night and keeps it out by day, so it squeezes the swing toward the mean; rain and
+-- storms drag the whole day down on top of that. A real day is left alone: its numbers are
+-- what the air there does, and its own sky is already in them.
 local WEATHER_T = {
     clear  = {swing = 1.00, offset =  0.0},
     partly = {swing = 0.88, offset = -0.3},
@@ -119,10 +118,10 @@ local WEATHER_T = {
 
 -- --- the real Zone ----------------------------------------------------------------------
 --
--- _tools/fetch_weather.py leaves today's observed high and low in season_weather.ltx,
--- fetched from open-meteo for Chornobyl. Only the ENDPOINTS are taken: the curve between
--- them stays modeled, because the game's day runs six times real time and the sky above
--- the player belongs to Atmospherics rather than to Ukraine.
+-- _tools/fetch_weather.py leaves today's high and low in season_weather.ltx, fetched from
+-- open-meteo for Chornobyl, and in [temperatures] the air at each of its 24 hours. The
+-- game's day runs six times real time, so the game's 14:00 reads the real 14:00 of today.
+-- A file from before 2.16.0 has no hours, and the curve between its endpoints is modeled.
 --
 -- The file is read through ini_file, which is the engine's own parser and therefore
 -- section-aware - [weather] and [weather_next] carry the same key names, and a flat read
@@ -186,6 +185,25 @@ local function forecast_row(ini, offset)
     return {high = hi, low = lo, cycle = (cycle ~= "") and cycle or nil, date = key}
 end
 
+-- The air at 00:00 to 23:00 on the day `key`, or nil without all 24.
+local function forecast_air(ini, key)
+    if not ini:section_exist("temperatures") then return nil end
+    if not ini:line_exist("temperatures", key) then return nil end
+    local out = {}
+    for v in tostring(ini:r_string_ex("temperatures", key) or ""):gmatch("%-?[%d%.]+") do
+        out[#out + 1] = tonumber(v)
+    end
+    return (#out == 24) and out or nil
+end
+
+-- the air at `hour` of a day of 24 readings, straight between one and the next
+local function air_at(air, hour)
+    local h = hour % 24
+    local i = math.floor(h)
+    local a, b = air[i + 1], air[(i + 1) % 24 + 1]
+    return a + (b - a) * (h - i)
+end
+
 -- the day the file was fetched, from its "YYYY-MM-DD HH:MM", which the engine's reader
 -- runs together
 local function fetched_on(ini)
@@ -216,6 +234,7 @@ local function observed()
             row.place = ini:section_exist("weather") and spaced(ini:r_string_ex("weather",
                                                                                 "place")) or nil
             row.fetched = fetched_on(ini)
+            row.air = forecast_air(ini, row.date)
             return row
         end
         if not ini:section_exist("weather") then return nil end
@@ -355,10 +374,10 @@ local function to_f(c)
     return c * 9.0 / 5.0 + 32.0
 end
 
---- Modeled air temperature.
--- @return {low, high, now, hour, rising, cycle, unit = "C", source = "model"}
---         low/high are today's endpoints AFTER the weather adjustment, so a consumer can
---         draw a band without knowing anything about the model. `rising` is true while
+--- The air temperature: the real one when there is a reading, else modeled.
+-- @return {low, high, now, hour, rising, cycle, unit = "C", source = "observed" or "model"}
+--         low/high are today's endpoints, a modeled day's after the sky moved them, so a
+--         consumer can draw a band without knowing where they are from. `rising` is true while
 --         the curve is climbing, which is what a device needs to draw an arrow.
 function temperature()
     return cached("temperature", function()
@@ -373,27 +392,46 @@ function temperature()
             base_high, base_low = month_normals(own)
         end
 
-        -- Then the in-game sky moves it. This is the blend: an observation says what kind
-        -- of day it is, Atmospherics says what standing in it costs you. Without this the
-        -- temperature was real but inert - unchanged by the storm you are stood in.
-        local mean = (base_high + base_low) / 2.0
-        local w = WEATHER_T[tostring(cycle_now() or "")] or WEATHER_T.partly
-        local high = mean + (base_high - mean) * w.swing + w.offset
-        local low  = mean - (mean - base_low)  * w.swing + w.offset
+        -- A real day stands as it is. A modeled one is moved by the in-game sky: the climate
+        -- says what the month is like, and the sky is all there is to say what today is.
+        local high, low = base_high, base_low
+        if not obs then
+            local mean = (base_high + base_low) / 2.0
+            local w = WEATHER_T[tostring(cycle_now() or "")] or WEATHER_T.partly
+            high = mean + (base_high - mean) * w.swing + w.offset
+            low  = mean - (mean - base_low)  * w.swing + w.offset
+        end
 
         local h = game_hour()
         local f = diurnal(h)
-        local hh = h % 24
-        local rising = (hh >= T_MIN_HOUR and hh < T_MAX_HOUR)
-
-        -- the next 24 hours of the curve, one sample an hour starting now, so a page
-        -- can plot the day without re-deriving the model and drifting from `now`
-        local curve = {}
-        for i = 0, 23 do
-            curve[#curve + 1] = low + (high - low) * diurnal(h + i)
+        local air = obs and obs.air
+        local function at(hour)
+            if air then return air_at(air, hour) end
+            return low + (high - low) * diurnal(hour)
         end
 
-        local now_c = low + (high - low) * f
+        -- the next 24 hours of the curve, one sample an hour starting now, so a page
+        -- can plot the day without re-deriving it and drifting from `now`
+        local curve = {}
+        for i = 0, 23 do
+            curve[#curve + 1] = at(h + i)
+        end
+
+        local now_c = curve[1]
+
+        -- the modeled day warms from its minimum to its maximum; a real one goes by the
+        -- next hour that differs from this moment
+        local hh = h % 24
+        local rising = (hh >= T_MIN_HOUR and hh < T_MAX_HOUR)
+        if air then
+            rising = false
+            for i = 2, #curve do
+                if curve[i] ~= now_c then
+                    rising = curve[i] > now_c
+                    break
+                end
+            end
+        end
 
         -- Every flag is decided in Celsius BEFORE any conversion: zero is a property of
         -- water, not of the unit the player happens to be reading.
@@ -403,8 +441,9 @@ function temperature()
         local is_thaw = is_frost and high > 0.0
         local band_now = band_for(now_c)
 
-        -- what the station alone would have said at this hour, for the gap below
-        local base_now_c = base_low + (base_high - base_low) * f
+        -- what the base alone would have said at this hour, for the gap below: none on a
+        -- real day
+        local base_now_c = obs and now_c or base_low + (base_high - base_low) * f
         local base_low_out, base_high_out = base_low, base_high
 
         local unit = "C"
@@ -425,15 +464,15 @@ function temperature()
             curve  = curve,
             cycle  = cycle_now(),
             unit   = unit,
-            -- the station's own numbers, before the in-game sky moved them. Published so
-            -- a consumer can show the base, the adjusted value, or the gap between them,
-            -- and never has to guess which one it is holding.
+            -- the base's own numbers, before the in-game sky moved a modeled day. Published
+            -- so a consumer can show the base, the adjusted value, or the gap between them,
+            -- and never has to guess which one it is holding. On a real day they are the
+            -- same, and the gap is 0.
             base_low  = math.floor(base_low_out + 0.5),
             base_high = math.floor(base_high_out + 0.5),
             sky_shift = math.floor((now_c - base_now_c) + 0.5),
-            -- "observed" means the endpoints came from the real Chornobyl; the shape
-            -- between them is modeled either way, and no consumer should read this as
-            -- an in-game sensor.
+            -- "observed" means the day came from the real Chornobyl, by the hour when the
+            -- file has its hours; no consumer should read this as an in-game sensor.
             source = obs and "observed" or "model",
             -- where the reading is from, or, modeled, whose climate the model is: nil for
             -- Chornobyl's built-in normals

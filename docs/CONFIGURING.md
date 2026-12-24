@@ -780,7 +780,8 @@ own.
 | `lon` | Longitude in degrees, -180 to 180, east positive. |
 
 At each launch `play.bat` asks [Open-Meteo](https://open-meteo.com/) for the day's high and
-low there and the 15 days after, sending the coordinates and nothing else. The game reads
+low there and its temperature hour by hour, and the same for the 15 days after, sending the
+coordinates and nothing else. The game reads
 each day from those while they last, so a launch from MO2, or without a connection, still
 has the real weather that far ahead. For a place other than Chornobyl, the first fetch
 also asks once for its last ten years of daily highs and lows, so the game can model any
@@ -791,8 +792,8 @@ The weather data is by Open-Meteo.com, under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the place search is based on
 [GeoNames](https://www.geonames.org/) (CC BY 4.0), and the climate history contains
 modified Copernicus Climate Change Service information (ERA5). The PDA, `configure.bat` and
-`play.bat` credit it where they show it. The game moves the day's temperature with its own
-sky, so the numbers on the PDA are Open-Meteo's endpoints, changed.
+`play.bat` credit it where they show it. The numbers on the PDA are Open-Meteo's, rounded,
+and drawn straight between one hour and the next.
 
 ---
 

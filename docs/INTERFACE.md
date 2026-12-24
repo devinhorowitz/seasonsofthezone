@@ -307,15 +307,16 @@ changes all come by 18:30, so in the evening the sky reads **settled until 04:00
 
 ### Where the numbers come from
 
-The weather is the game's; the temperature is the real world's. The temperature takes the
-real day's high and low as its base - Chornobyl's, or a place picked on `configure.bat`'s
-Weather step - and lets the in-game weather move it, so a storm reads colder than clear sky.
-See [API.md](API.md#temperature) for details.
+The weather is the game's; the temperature is the real world's. At 14:00 in the game it is
+what the air has at 14:00 today at Chornobyl, or at a place picked on `configure.bat`'s
+Weather step, and the sky in the game doesn't move it. See [API.md](API.md#temperature) for
+details.
 
 The source line under it says which: *Live from Chornobyl - weather data by
 Open-Meteo.com*, or, without a reading, *No station data*, modeled on the place's own
-climate. A small marker beside it pulses when the reading is live and stays dark when it's
-modeled. The °C/°F button and the MCM option are the same setting.
+climate; there a storm does read colder than clear sky. A small marker beside it pulses when
+the reading is live and stays dark when it's modeled. The °C/°F button and the MCM option are
+the same setting.
 
 ### The ecologist forecast
 

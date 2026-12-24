@@ -13,12 +13,22 @@
 -- on the snowfall's own steps: out of season what it draws fades out, its sky holds clear and
 -- its weather key does nothing. Those two options, turned off on its page, still hold.
 --
+-- Besides those, INVERNO's snow holds off while its older snowfall addon runs, the one this mod
+-- patches (yawm_snowfall.script): that one has the season already, and two would fall at once.
+-- 1.11's own snow stays.
+--
 -- Temperature. INVERNO rolls each game day at random, always cold. With its winter mechanics
--- update (October 2026) it takes this mod's reading instead: the real weather, or the
--- climate, on the game's clock and moved by the sky, the number the PDA shows. INVERNO's own
--- rule still decides what that costs: outdoors at -10 C or below you freeze, above it you
--- warm. INVERNO 1.09 without the update freezes at any temperature, since it takes the
--- absolute value, so it keeps its own numbers, and its cold runs only on a day that freezes.
+-- update (October 2026) it takes this mod's reading instead, the number the PDA shows: the real
+-- air at this hour, as it is, or the climate on a day with no reading. INVERNO's own rules
+-- still decide what that costs: outdoors at -10 C or below you freeze, above it you warm. So
+-- its cold comes with the real one and goes with it, with nothing to switch. INVERNO 1.09
+-- without the update freezes at any temperature, since it takes the absolute value, so it
+-- keeps its own numbers, and its cold runs only on a day that freezes.
+--
+-- Its thermometer. The winter-only build has it on the screen all year. While this mod drives
+-- INVERNO it shows on a day that freezes, or while you are still cold, and not otherwise;
+-- INVERNO's key for it brings it up on any other day. 1.11 has a summer heat to read too, so
+-- there it is left alone.
 --
 -- Season preset. INVERNO's mechanics update of November 2026 has a Season Preset on its MCM page
 -- (season_mode: 1 winter, 2 autumn, 3 spring, 4 summer) that sets its temperature range, its
@@ -213,12 +223,32 @@ local function turned_off(key)
     return off_cached[key]
 end
 
+-- INVERNO 1.11, which has every season and needs Atmospherics off: only it has a flora file
+local function full_build()
+    return type(rawget(_G, "inverno_season_flora")) == "table"
+end
+
+-- INVERNO's older snowfall addon is here too, and snows by the season itself: this mod's patch
+-- gave it the gate, and one without the patch snows all the same. 1.11's own snow settles on
+-- the ground and is the one to keep, so there this never answers yes.
+local function older_snowfall()
+    if full_build() then return false end
+    local y = rawget(_G, "yawm_snowfall")
+    return type(y) == "table" and type(rawget(y, "snowfall")) == "function"
+end
+
 -- This mod holds INVERNO's snowfall (key "enable_snowfall") or just its fog ("enable_fog"):
--- the season has no snow, or the option is off on INVERNO's page, which 1.09.11 itself no
--- longer reads
+-- the season has no snow, the older addon's falls already, or the option is off on INVERNO's
+-- page, which 1.09.11 itself no longer reads
 local function held(key)
     if not on() then return false end
-    return snowless() or turned_off(key)
+    return snowless() or older_snowfall() or turned_off(key)
+end
+
+-- the snow option, as INVERNO reads it: off out of season, and with the older addon here
+local function snow_wanted()
+    if older_snowfall() then return false end
+    return snow_season()
 end
 
 -- INVERNO's snowfall file, under the lowercase name the game loads every script by. Its
@@ -278,15 +308,46 @@ local function gate_snowfall()
     return true
 end
 
+-- The winter-only build's thermometer: the reading and the wind INVERNO writes on the screen.
+-- Its HUD step reads inverno_hud_visible, which its key flips and the save keeps, so that is
+-- set to hidden for the length of the step and put back. A flip while this mod hides it is the
+-- player's key: it shows until the frost comes, or goes, again.
+local function gate_thermometer(mech)
+    local hud = rawget(_G, "inverno_hud")
+    if type(hud) ~= "table" or type(hud.update_universal_hud_metrics) ~= "function" then return end
+    if full_build() then return end
+    local step = hud.update_universal_hud_metrics
+    local was_cold, asked, seen = nil, false, nil
+    hud.update_universal_hud_metrics = function(...)
+        local own = mech.inverno_hud_visible
+        local cold = not on() or freezing_day() ~= false or (mech.freeze_level or 0) > 0.001
+        if cold ~= was_cold then was_cold, asked, seen = cold, false, own end
+        if cold then
+            seen = own
+            return step(...)
+        end
+        if own ~= seen then
+            asked = not asked
+            mech.inverno_hud_visible = seen
+        end
+        local shown = mech.inverno_hud_visible
+        mech.inverno_hud_visible = asked
+        local ok, err = pcall(step, ...)
+        mech.inverno_hud_visible = shown
+        if not ok then error(err, 0) end
+    end
+end
+
 function on_game_start()
     local snowfall = gate_snowfall()
     if not present() then return end
-    local gates = {enable_snowfall = snow_season, enable_fog = snow_season}
+    local gates = {enable_snowfall = snow_wanted, enable_fog = snow_wanted}
     local mech = inverno_freezing_mechanic
     if mech and type(mech.update_ambient_temperature) == "function" then
         -- the update added save_state; 1.09 had none
         if type(mech.save_state) == "function" then
             feed_temperature(mech)
+            gate_thermometer(mech)
         else
             gates.enable_inverno_mechanics = freezing_day
         end
