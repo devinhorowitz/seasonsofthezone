@@ -224,7 +224,7 @@ manager, so it is cheap to call every frame.
 
 ## `[temperatures]` in `season_weather.ltx`
 
-(Since the version after 2.15.0) A line for each day in `[forecast]`: its date and the air at
+(Since 2.16.0) A line for each day in `[forecast]`: its date and the air at
 00:00 to 23:00, in Celsius, on the place's own clock. `temperature()` reads today's. A day
 Open-Meteo doesn't have all 24 hours of has no line.
 

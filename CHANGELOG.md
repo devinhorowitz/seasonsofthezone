@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.16.0 — 2026-12-24
 
 - **The temperature is the real one, hour by hour.** The game's 14:00 now reads the real 14:00
   of today at your weather place. Before, only the day's high and low were real: the hours
