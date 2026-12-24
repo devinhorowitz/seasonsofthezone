@@ -893,8 +893,10 @@ function SeasonsForecast:DrawChart(d, temp, shown)
             end
             if at >= SPAN_MIN then break end
         end
-        if at < SPAN_MIN then
-            marks[#marks + 1] = {from = at, to = SPAN_MIN, cycle = cur}
+        -- a plan known only so far (Melancholy's, to 04:00) ends its last band there
+        local to = w.known and math.min(w.known.away, SPAN_MIN) or SPAN_MIN
+        if at < to then
+            marks[#marks + 1] = {from = at, to = to, cycle = cur}
         end
         for _, m in ipairs(marks) do
             local c = CYCLE_RGB[sky(m.cycle, w.falls)] or CYCLE_RGB.cloudy
@@ -1073,6 +1075,10 @@ function SeasonsForecast:Fill()
             sky = cycle_name(sky(nxt.cycle, w.falls)), when = lead(nxt.away)})
     elseif w and w.source == "stock" then
         next_text = window_text(w.window)
+    elseif w and w.known then
+        if w.known.away > 0 then
+            next_text = sotz_text.text("st_sotz_fc_settled_until", {at = w.known.at})
+        end
     elseif w then
         next_text = sotz_text.text("st_sotz_fc_settled")
     end
@@ -1105,7 +1111,11 @@ function SeasonsForecast:Fill()
     -- Stock weather draws the next sky at random when it turns, so its section is the
     -- odds of each, which are exact.
     local odds = (w and w.source == "stock") and odds_rows(w.odds, w.falls) or nil
-    self:Head(1, sotz_text.text(odds and "st_sotz_fc_next_sky" or "st_sotz_fc_next_24h"))
+    -- Melancholy's plan runs to 04:00, so its section is headed by that
+    local known = w and w.known
+    self:Head(1, (known and known.away > 0)
+        and sotz_text.text("st_sotz_fc_until", {at = known.at})
+        or sotz_text.text(odds and "st_sotz_fc_next_sky" or "st_sotz_fc_next_24h"))
     if shown and #shown > 1 then
         for i = 2, #shown do
             local seg = shown[i]
@@ -1120,6 +1130,9 @@ function SeasonsForecast:Fill()
         end
     elseif w and w.source == "stock" then
         self:Put(1, {{0, sotz_text.text("st_sotz_fc_anyones_guess")}}, DIM_RGB)
+    elseif known and known.away <= 0 then
+        -- underground past 04:00, where Melancholy plans no day
+        self:Put(1, {{0, sotz_text.text("st_sotz_fc_not_planned_yet")}}, DIM_RGB)
     elseif w and #(shown or {}) == 1 then
         self:Put(1, {{0, sotz_text.text(planned and "st_sotz_fc_nothing_planned"
                                                 or "st_sotz_fc_nothing_forecast")}}, DIM_RGB)

@@ -158,6 +158,16 @@ own date by the game's clock when MCM puts the calendar on it (2.1.0).
 each change, so `at` is when it will happen. Repeats of the current cycle are skipped, so
 `next` is always a real change. `away_min` is in game minutes.
 
+Melancholy Weathers' plan is a `"plan"` too (2.15.0), but it is rolled a day at a time, at
+04:00, so it comes with `known`, how far it reaches: the game minutes until the next one, and
+the time of that. Past it nothing is planned yet, so an empty `plan` is settled weather only
+until then. `away` is 0 when the plan is an old one, as it can be underground. With
+Atmospherics `known` is `nil`.
+
+```lua
+known = { away = 480, at = "04:00" }
+```
+
 Under `"plan"`, `forecast` is the same day as the PDA page shows it by default: each change
 as a forecaster would call it, with a rounded time, about one call in ten wrong (fewer as
 the change gets close), and `chance`, the percent of such calls that come true.
@@ -186,6 +196,8 @@ means the next cycle isn't known yet.
 `nil` when there's no weather manager, or no level loaded.
 
 Cycle names are `clear`, `partly`, `cloudy`, `foggy`, `rain`, and `storm` under both.
+Melancholy Weathers' others are given as these: `cloudy_light` and `cloudy_dark` as `cloudy`,
+`dream` as `clear`.
 
 `falls` (2.7.1) is what the `rain` and `storm` cycles bring now, under both: `"rain"`,
 `"snow"` while INVERNO's old snowfall addon snows in the winters, `"sleet"` (2.7.4) while it

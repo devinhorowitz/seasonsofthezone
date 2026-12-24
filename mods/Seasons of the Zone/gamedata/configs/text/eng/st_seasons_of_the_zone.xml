@@ -144,6 +144,7 @@
 	<!-- under the sky glyphs: "Rain, in 2 hours" -->
 	<string id="st_sotz_fc_next"><text>$sky, $when</text></string>
 	<string id="st_sotz_fc_settled"><text>settled</text></string>
+	<string id="st_sotz_fc_settled_until"><text>settled until $at</text></string>
 	<string id="st_sotz_fc_any_moment"><text>any moment</text></string>
 	<string id="st_sotz_fc_in_an_hour"><text>in an hour</text></string>
 	<string id="st_sotz_fc_in_hours_one"><text>in $n hour</text></string>
@@ -165,7 +166,9 @@
 	<string id="st_sotz_fc_turns_between_many"><text>turns in $from to $to hours</text></string>
 	<string id="st_sotz_fc_next_sky"><text>Next sky</text></string>
 	<string id="st_sotz_fc_next_24h"><text>Next 24 hours</text></string>
+	<string id="st_sotz_fc_until"><text>Until $at</text></string>
 	<string id="st_sotz_fc_anyones_guess"><text>What comes after that is anyone's guess.</text></string>
+	<string id="st_sotz_fc_not_planned_yet"><text>The new day's weather isn't planned yet.</text></string>
 	<string id="st_sotz_fc_nothing_planned"><text>Nothing further planned.</text></string>
 	<string id="st_sotz_fc_nothing_forecast"><text>Nothing further forecast.</text></string>
 	<string id="st_sotz_fc_settled_planned"><text>Settled - no change planned.</text></string>

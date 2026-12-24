@@ -872,6 +872,14 @@ msgstr "Поставьте его ниже \"%s\" в MO2."
 
 #: season.py
 #, python-format
+msgid "Melancholy Weathers' license allows no changed copies, so its %d weather that rains is left as it is, and rains in the winters all the same."
+msgid_plural "Melancholy Weathers' license allows no changed copies, so its %d weathers that rain are left as they are, and rain in the winters all the same."
+msgstr[0] "Лицензия Melancholy Weathers не разрешает изменённые копии, поэтому %d погода с дождём из этого мода остаётся как есть и зимой всё равно даёт дождь."
+msgstr[1] "Лицензия Melancholy Weathers не разрешает изменённые копии, поэтому %d погоды с дождём из этого мода остаются как есть и зимой всё равно дают дождь."
+msgstr[2] "Лицензия Melancholy Weathers не разрешает изменённые копии, поэтому %d погод с дождём из этого мода остаются как есть и зимой всё равно дают дождь."
+
+#: season.py
+#, python-format
 msgid "No Rain in Winter isn't made yet (%(n)d weather to copy), and is made at a launch with %(what)s closed."
 msgid_plural "No Rain in Winter isn't made yet (%(n)d weathers to copy), and is made at a launch with %(what)s closed."
 msgstr[0] "No Rain in Winter ещё не собран (скопировать нужно %(n)d погоду), и его соберут при запуске, когда будет закрыто: %(what)s."
@@ -1010,6 +1018,10 @@ msgstr "его верхней папке"
 #, python-format
 msgid "%s has no LUT (textures\\shaders\\lut_atlas.dds)"
 msgstr "в %s нет LUT (textures\\shaders\\lut_atlas.dds)"
+
+#: season.py
+msgid "The game's LUT is Melancholy Weathers', whose license allows no changed copies, so Seasonal LUTs can't be built on it."
+msgstr "LUT игры — из Melancholy Weathers, а лицензия этого мода не разрешает изменённые копии, поэтому сезонные LUT на нём не построить."
 
 #: season.py
 #, python-format

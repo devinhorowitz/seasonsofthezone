@@ -862,6 +862,13 @@ msgstr ""
 
 #: season.py
 #, python-format
+msgid "Melancholy Weathers' license allows no changed copies, so its %d weather that rains is left as it is, and rains in the winters all the same."
+msgid_plural "Melancholy Weathers' license allows no changed copies, so its %d weathers that rain are left as they are, and rain in the winters all the same."
+msgstr[0] ""
+msgstr[1] ""
+
+#: season.py
+#, python-format
 msgid "No Rain in Winter isn't made yet (%(n)d weather to copy), and is made at a launch with %(what)s closed."
 msgid_plural "No Rain in Winter isn't made yet (%(n)d weathers to copy), and is made at a launch with %(what)s closed."
 msgstr[0] ""
@@ -992,6 +999,10 @@ msgstr ""
 #: season.py
 #, python-format
 msgid "%s has no LUT (textures\\shaders\\lut_atlas.dds)"
+msgstr ""
+
+#: season.py
+msgid "The game's LUT is Melancholy Weathers', whose license allows no changed copies, so Seasonal LUTs can't be built on it."
 msgstr ""
 
 #: season.py

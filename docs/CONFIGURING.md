@@ -526,7 +526,8 @@ changes, as an Atmospherics update changes them, or a weather pack is added or d
 `play.bat` makes the mod again before switching it, and `season.py status` says it is out
 of date. A pack added above the mods it copies is won over from the next launch, with a
 line saying to run `rain --build` to keep it so. A weather in MO2's overwrite folder wins
-over every mod and rains all the same; `rain` says so. DLTX can't do this: the game loads
+over every mod and rains all the same; `rain` says so. Melancholy Weathers' weathers are left
+out, since its license allows no changed copies, and `rain` says that too. DLTX can't do this: the game loads
 every `.ltx` in the weathers folder as a weather of its own.
 
 **Rain for gameplay (2.7.1).** Scripts read the rain with `level.rain_factor()`, and with the
@@ -933,7 +934,8 @@ between the blend's two heaviest seasons across a turn, as the other layers do. 
 with no LUT keeps the level's, and the intensity stays as Atmospherics has it. **The
 season's LUT** on MCM's Main page, off, holds each level's own. A LUT mod you install
 becomes the game's LUT at the next launch: the seasons are built on it, and `Seasonal
-LUT` moves above it.
+LUT` moves above it. Melancholy Weathers' LUT is the exception. Its license allows no changed
+copies, so while it is the game's, `Seasonal LUT` stays off and the report says why.
 
 ## `SEASON_ACCENTS`
 

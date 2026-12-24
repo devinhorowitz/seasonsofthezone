@@ -1658,13 +1658,22 @@ end
 local function apply(announce)
     if not P then return end
     local enabled = mcm("enabled", true)
-    local grading = enabled and mcm("do_grade", true)
+    -- Melancholy Weathers' skies and light are made for each other, so with it all five layers
+    -- wait for MCM's mel_light, an option MCM has, and is asked for, only with it in
+    local melancholy = weather_source() == "melancholy"
+    local aside = melancholy and not mcm("mel_light", false)
+    local grading = enabled and not aside and mcm("do_grade", true)
 
     -- Restore the grade to neutral when this mod stops driving it; nothing else sets those
     -- values. The other layers are SSS's own and it re-pushes them itself. Once, so a grade
-    -- of the player's own (cfg_load) is left alone after.
+    -- of the player's own (cfg_load) is left alone after. Melancholy's own light is one, from
+    -- its install steps (cfg_load melancholy), so there nothing is written over it.
     local released = false
-    if not grading and hold_grade() then
+    if not grading and melancholy and hold_grade() then
+        hold_grade(false)
+        say("Melancholy Weathers: its own light stands. If a season's colors are still on, "
+            .. "type cfg_load melancholy in the console")
+    elseif not grading and hold_grade() then
         local c = get_console()
         for _, u in ipairs(build("neutral", "neutral", 1.0, 1.0, {grade = true})) do
             c:execute(u.cmd)
@@ -1686,9 +1695,9 @@ local function apply(announce)
     if released then say("color and light off in MCM - grade restored to neutral") end
 
     local layers = {
-        grade = grading,               flora = mcm("do_flora", true),
-        fog   = mcm("do_fog",   true), wind  = mcm("do_wind",  true),
-        wet   = mcm("do_wet",   true),
+        grade = grading,
+        flora = not aside and mcm("do_flora", true), fog  = not aside and mcm("do_fog",  true),
+        wind  = not aside and mcm("do_wind",  true), wet  = not aside and mcm("do_wet",  true),
     }
     local intensity = mcm("intensity", 1.0)
     local mode      = season_mode()
@@ -1948,6 +1957,7 @@ end
 -- plan is held - every segment due before the day ends takes this cycle, which also keeps
 -- the Forecast page's plan true - and the sky is drawn now, blended, with the planner's own
 -- call. A cycle the weathers lack can't be held, and either manager is left as it is.
+-- Melancholy Weathers' manager has a hold of its own, in sotz_melancholy.script.
 local function hold_cycle(name)
     if not (level_weathers and level_weathers.get_weather_manager) then
         return "Atmospherics not present"
@@ -1956,6 +1966,9 @@ local function hold_cycle(name)
         local wm = level_weathers.get_weather_manager()
         if not wm then error("no weather manager") end
         if not (wm.presets and wm.presets[name]) then error("no " .. name .. " cycle") end
+        if sotz_melancholy.is(wm) then
+            return sotz_melancholy.hold(wm, name, day_left_game_minutes())
+        end
         local planner = type(wm.day_plan) == "table"
             and type(wm.abs_schedule_minute) == "function"
         if planner then
@@ -2312,8 +2325,12 @@ end
 -- those weights, blended across a turn like the light, after Polesia's climate: summer's
 -- clear days and thunderstorms, autumn's rain and fog, the winters' overcast, the thaw's
 -- fog. Atmospherics fills the table from its MCM again whenever an option changes, so a
--- value that isn't the one set here is the player's own, and the new base to tip. The base
--- game's weather has no weights, so there this does nothing.
+-- value that isn't the one set here is the player's own, and the new base to tip.
+--
+-- Melancholy Weathers' manager has a weight for each turn of the sky, from each sky to each
+-- other, and one for the sky a game starts under. It rolls the day's changes from them at
+-- 04:00, so there the season is felt from the next day on. The base game's weather has no
+-- weights, so there this does nothing.
 local WX_TILT = {
     spring      = {clear = 0.9, partly = 1.2, cloudy = 1.0, rain = 1.3, storm = 0.8, foggy = 1.1},
     summer      = {clear = 1.3, partly = 1.2, cloudy = 0.8, rain = 0.8, storm = 1.4, foggy = 0.6},
@@ -2322,40 +2339,59 @@ local WX_TILT = {
     winter_snow = {clear = 1.1, partly = 1.0, cloudy = 1.4, rain = 0.8, storm = 0.2, foggy = 1.1},
     late_winter = {clear = 0.8, partly = 0.9, cloudy = 1.3, rain = 1.2, storm = 0.5, foggy = 1.5},
 }
-local wx_base, wx_set = nil, nil          -- the player's weights, and the ones set here
+-- for each table of weights: the player's own, and the ones set here
+local wx_kept = setmetatable({}, {__mode = "k"})
 
-function weather_tilt_tick()
-    local ww = level_weathers and level_weathers.weather_weights
-    if type(ww) ~= "table" then return end
-    if wx_set then
+-- One table's weights tipped by the seasons' shares in `mix`, or given back when it isn't
+-- `on`; `sky` names one of the six for a weather with more
+local function tilt_weights(ww, on, mix, sky)
+    local kept = wx_kept[ww]
+    if kept then
         for c, v in pairs(ww) do
-            if v ~= wx_set[c] then wx_base, wx_set = nil, nil; break end
+            if v ~= kept.set[c] then kept = nil; break end
         end
     end
-    if not mcm("wx_season", false) then
-        if wx_base then                        -- the player's own back
-            for c, v in pairs(wx_base) do ww[c] = v end
+    if not on then
+        if kept then                           -- the player's own back
+            for c, v in pairs(kept.base) do ww[c] = v end
         end
-        wx_base, wx_set = nil, nil
+        wx_kept[ww] = nil
         return
     end
-    if not wx_base then
-        wx_base = {}
-        for c, v in pairs(ww) do wx_base[c] = v end
-    end
-    local ok, mix = pcall(season_mix)
-    if not (ok and type(mix) == "table") then return end
-    wx_set = {}
-    for c, base in pairs(wx_base) do
+    if not mix then return end
+    local base, set = {}, {}
+    for c, v in pairs(kept and kept.base or ww) do base[c] = v end
+    for c, v in pairs(base) do
         local f, total = 0, 0
         for s, w in pairs(mix) do
             local t = WX_TILT[s]
-            f = f + w * ((t and t[c]) or 1)
+            f = f + w * ((t and t[sky and sky(c) or c]) or 1)
             total = total + w
         end
-        ww[c] = base * ((total > 0) and f / total or 1)
-        wx_set[c] = ww[c]
+        ww[c] = v * ((total > 0) and f / total or 1)
+        set[c] = ww[c]
     end
+    wx_kept[ww] = {base = base, set = set}
+end
+
+function weather_tilt_tick()
+    local tables, sky = {level_weathers and level_weathers.weather_weights}, nil
+    if type(tables[1]) ~= "table" then
+        tables = {}
+        pcall(function()
+            local wm = level_weathers.get_weather_manager()
+            if sotz_melancholy.is(wm) then
+                tables, sky = sotz_melancholy.weights(wm), sotz_melancholy.sky
+            end
+        end)
+    end
+    if #tables == 0 then return end
+    local on, mix = mcm("wx_season", false), nil
+    if on then
+        local ok, m = pcall(season_mix)
+        if ok and type(m) == "table" then mix = m end
+    end
+    for _, ww in ipairs(tables) do tilt_weights(ww, on, mix, sky) end
 end
 
 local turn_failed = false          -- said once, not every five seconds
@@ -3165,7 +3201,7 @@ function weather_tick()
         return level_weathers and level_weathers.get_weather_manager
                and level_weathers.get_weather_manager()
     end)
-    local cycle = ok and wm and wm.cycle
+    local cycle = ok and wm and sotz_melancholy.shown(wm)
     if not cycle then return nil end
     local now, tg = sky_of(cycle, falls()), time_global()
     if not wx_told or now == wx_told then
@@ -3206,7 +3242,8 @@ function in_level()
 end
 
 -- Which weather this install can read. "plan" is Atmospherics' day planner, which knows
--- every change for the next 24 game hours. "stock" is base Anomaly's manager, which knows
+-- every change for the next 24 game hours. "melancholy" is Melancholy Weathers' manager,
+-- which knows them until 04:00. "stock" is base Anomaly's manager, which knows
 -- the sky now and when it will turn, but rolls what comes next with math.random at the
 -- moment of change - so there is nothing further to read. "none" is no manager at all.
 --
@@ -3219,7 +3256,8 @@ end
 -- script level_weathers") and the page said no weather manager was found. Base's
 -- get_weather_manager() would also BUILD a manager, the side effect this mod refuses for
 -- the surge manager. So at the menu the file is read instead: the planner is the copy
--- that defines record_day_history, and a copy that is not a loose file is the base game's.
+-- that defines record_day_history, Melancholy's the one that names itself in its first
+-- lines, and a copy that is not a loose file is the base game's.
 local function weather_source_on_disk()
     local fs = getFS()
     if not fs:exist("$game_scripts$", "level_weathers.script") then return "none" end
@@ -3227,6 +3265,7 @@ local function weather_source_on_disk()
     if not f then return "stock" end
     local src = f:read("*a") or ""
     f:close()
+    if sotz_melancholy.wrote(src) then return "melancholy" end
     return src:find("function record_day_history", 1, true) and "plan" or "stock"
 end
 
@@ -3239,6 +3278,7 @@ function weather_source()
     if level_weathers.get_weather_manager then
         local ok, wm = pcall(level_weathers.get_weather_manager)
         if ok and wm then
+            if sotz_melancholy.is(wm) then return "melancholy" end
             return (wm.day_plan and wm.abs_schedule_minute) and "plan" or "stock"
         end
         return "none"
@@ -3630,6 +3670,30 @@ function forecast_page()
         return out
     end
 
+    -- segments stay the plan itself; the page shows the calls unless MCM asks for exact
+    local function calls_for(w, now)
+        w.exact = mcm("wx_exact", false) and true or false
+        local okf, calls = pcall(forecast_calls, w.now, w.segments, now, clock)
+        if okf then w.forecast = calls end
+    end
+
+    -- Melancholy Weathers: the changes still to come today. `known` is how far that reaches,
+    -- since the next day's changes aren't rolled until 04:00.
+    if out.weather_source == "melancholy" then
+        pcall(function()
+            local r = sotz_melancholy.reading(level_weathers.get_weather_manager())
+            if not r.now then return end
+            local w = setters({now = r.now, segments = {}, source = "plan", falls = falls(),
+                               known = {away = r.known.away, at = clock(r.known.minute)}})
+            for i, c in ipairs(r.changes) do
+                w.segments[i] = {at = clock(c.minute), cycle = c.cycle, away = c.away}
+            end
+            calls_for(w, r.day + r.now_minute)
+            out.weather = w
+        end)
+        return out
+    end
+
     pcall(function()
         if not (level_weathers and level_weathers.get_weather_manager) then return end
         local wm = level_weathers.get_weather_manager()
@@ -3649,10 +3713,7 @@ function forecast_page()
                 if #w.segments >= 6 then break end
             end
         end
-        -- segments stay the plan itself; the page shows the calls unless MCM asks for exact
-        w.exact = mcm("wx_exact", false) and true or false
-        local okf, calls = pcall(forecast_calls, w.now, w.segments, now, clock)
-        if okf then w.forecast = calls end
+        calls_for(w, now)
         out.weather = w
     end)
 

@@ -1396,7 +1396,7 @@ class Played(object):
 
 
 def in_play(date=(2026, 10, 10), mcm=None, game=None, console=None, options=None,
-            calendar=None, asked=None, pages=None, files=None):
+            calendar=None, asked=None, pages=None, files=None, weathers=None):
     """The shipped script as a load runs it: its callbacks registered and the first update
     run. `console` is the engine's console, {command: value}, which user.ltx carries from one
     load into the next; `options` is axr_options.ltx, {(section, key): text}, carried the same
@@ -1404,7 +1404,8 @@ def in_play(date=(2026, 10, 10), mcm=None, game=None, console=None, options=None
     game's clock at that in-game (Y, M, D, h, mi); `asked` collects every string id asked for.
     With `pages`, the option paths MCM's pages define, asking for any other logs "!MCM given
     bad path" and gets nil, as MCM's ui_mcm.get does. `files` are what is on disk once the
-    script has loaded, {(alias, name): path}. .play(ms) runs the update loop, .sleep(game)
+    script has loaded, {(alias, name): path}; `weathers(lua, g)` puts a weather manager in.
+    .play(ms) runs the update loop, .sleep(game)
     moves the in-game date, .option() is MCM's Apply; .sent holds the PDA messages, .shown
     the notes on screen, .cmds the commands sent."""
     w = Played()
@@ -1464,6 +1465,8 @@ def in_play(date=(2026, 10, 10), mcm=None, game=None, console=None, options=None
     g.actor_menu = lua.table_from({"set_msg": lambda n, msg, *a: w.shown.append(msg)})
     if game:
         clock_world(lua, g, game=game)
+    if weathers:
+        weathers(lua, g)
     g.zzz_seasons_of_the_zone.on_game_start()
     hooks["actor_on_first_update"]()
 

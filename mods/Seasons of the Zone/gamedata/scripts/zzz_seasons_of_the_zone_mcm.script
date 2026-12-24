@@ -64,6 +64,7 @@ local STATUS_BAD = {255, 238, 96, 72}
 
 local WEATHER_TEXT = {
     plan  = "ui_mcm_seasons_zone_status_plan",
+    melancholy = "ui_mcm_seasons_zone_status_melancholy",
     stock = "ui_mcm_seasons_zone_status_stock",
     none  = "ui_mcm_seasons_zone_status_none",
     rtz   = "ui_mcm_seasons_zone_status_rtz",
@@ -215,6 +216,11 @@ local function page_main()
          no_str = true, content = preset_choices()})
 
     add({id = "line1", type = "line"})
+    -- with Melancholy Weathers in, whose light is its own: the five below wait for this one
+    local okm, src = pcall(function() return zzz_seasons_of_the_zone.weather_source() end)
+    if okm and src == "melancholy" then
+        add({id = "mel_light", type = "check", val = 1, def = false})
+    end
     add({id = "do_grade", type = "check", val = 1, def = true})
     add({id = "do_flora", type = "check", val = 1, def = true})
     add({id = "do_fog",   type = "check", val = 1, def = true})
@@ -222,7 +228,7 @@ local function page_main()
     add({id = "do_wet",   type = "check", val = 1, def = true})
     -- the seasons' LUTs (sotz_lut.script), once play.bat has built Seasonal LUT
     add({id = "do_lut",   type = "check", val = 1, def = true})
-    -- tips Atmospherics' odds for each sky by the season; off, its own odds stand
+    -- tips Atmospherics' or Melancholy's odds for each sky by the season; off, theirs stand
     add({id = "wx_season", type = "check", val = 1, def = false})
     -- Project INVERNO's snow, fog and cold by the season and the temperature (sotz_inverno),
     -- offered only when INVERNO is installed

@@ -1150,23 +1150,76 @@ def rainy(d, where=("mods", "Some Weathers")):
         io.open(os.path.join(w, f), "w", encoding="latin-1", newline="").write(text)
 
 
-def made_in_mo2(d):
+def made_in_mo2(d, then_on=()):
     """No Rain in Winter made, as configure.py rain --build makes it, and enabled at the top
-    of MO2's list, as play.bat has it in a winter."""
+    of MO2's list, as play.bat has it in a winter; `then_on`, mods off now that were on then."""
     sys.path.insert(0, HERE)
     import winter_rain
     p = os.path.join(d, "profiles", "Default", "modlist.txt")
     raw = io.open(p, encoding="utf-8", newline="").read()
-    order = [(l[1:], l[0] == "+") for l in raw.split("\r\n")[1:] if l[:1] in "+-" and l]
+    order = [(l[1:], l[0] == "+" or l[1:] in then_on)
+             for l in raw.split("\r\n")[1:] if l[:1] in "+-" and l]
     winter_rain.build(os.path.join(d, "mods"), order)
     head, rest = raw.split("\r\n", 1)
     io.open(p, "w", encoding="utf-8", newline="").write(
         head + "\r\n+" + NO_RAIN + "\r\n" + rest)
 
 
+def melancholy(d):
+    """Melancholy Weathers' folder: a weather that rains, and the script that names it."""
+    top = os.path.join(d, "mods", "Melancholy", "gamedata")
+    for rel, text in ((W + "w_storm1.ltx", RAIN1),
+                      ("scripts/level_weathers.script", "-- Melancholy Weathers scheduler\n")):
+        p = os.path.join(top, *rel.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        io.open(p, "w", encoding="latin-1", newline="").write(text)
+
+
 def modlist_line(d):
     raw = io.open(os.path.join(d, "profiles", "Default", "modlist.txt"), encoding="utf-8").read()
     return [l for l in raw.splitlines() if l[1:] == NO_RAIN]
+
+
+@case
+def t_the_rain_box_says_melancholy_s_rain_stays():
+    """Beside another rainy weather: said under the box while it is checked, and not copied.
+    With only Melancholy's left, saving takes the old copies out and says so."""
+    says = ("Melancholy Weathers' license allows no changed copies, so its 1 weather that rains "
+            "is left as it is, and rains in the winters all the same.")
+    theirs = ("Melancholy", True, [W + "w_storm1.ltx", "scripts/level_weathers.script"])
+    with tempfile.TemporaryDirectory() as d:
+        sandbox(d, config=WINTER_PACK, mods=[theirs] + RAIN_MODS)
+        rainy(d)
+        melancholy(d)
+        rc, out = drive(d, RAIN_DRIVER + r"""
+print("OFF", note())
+box().invoke()
+settle()
+print("ON", note())
+g.save_edit()
+settle()
+print("BUILT", built())
+""")
+        assert rc == 0 and "OFF []" in out, out
+        assert "ON %r" % ["Saving makes it from the 1 weather that rains here.", says] in out, out
+        assert "BUILT ['w_rain1.ltx']" in out, out
+    with tempfile.TemporaryDirectory() as d:
+        sandbox(d, config=RAIN_SET_UP, mods=[theirs, ("Some Weathers", False, RAIN_MODS[0][2])]
+                + tc.MODS)
+        rainy(d)
+        os.makedirs(os.path.join(d, "mods", NO_RAIN), exist_ok=True)
+        made_in_mo2(d, ("Some Weathers",))
+        melancholy(d)
+        rc, out = drive(d, RAIN_DRIVER + r"""
+print("BEFORE", built())
+g.save_edit()
+settle()
+print("SAVED", [l for l in g.saved_lines if "Melancholy" in l or "rain out" in l])
+print("BUILT", built())
+""")
+        assert rc == 0 and "BEFORE ['w_rain1.ltx']" in out, out
+        assert "SAVED %r" % [says] in out and "BUILT []" in out, out
+    return "said while the box is checked, not copied; the last old copy out, and said"
 
 
 @case

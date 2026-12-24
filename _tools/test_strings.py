@@ -116,17 +116,19 @@ def translator(strings=None, asked=None):
 def install(lua, g, strings=None, asked=None):
     """The engine's string table and the mod's sotz_text in a sandbox: translate_string is
     added to whatever `game` the suite has built, and sotz_text is loaded under its file's
-    name, where every other script looks for it."""
+    name, where every other script looks for it. So is sotz_melancholy, which the main script
+    asks which weather manager it has."""
     if g.game is None:
         g.game = lua.table_from({})
     g.game["translate_string"] = translator(strings, asked)
-    load = lua.eval("""function(src, env)
+    load = lua.eval("""function(src, env, name)
         local e = setmetatable({}, {__index = env})
-        assert(load(src, "sotz_text", "t", e))()
+        assert(load(src, name, "t", e))()
         return e
     end""")
-    src = io.open(os.path.join(SCRIPTS, "sotz_text.script"), encoding="utf-8").read()
-    g.sotz_text = load(src, g)
+    for name in ("sotz_melancholy", "sotz_text"):
+        src = io.open(os.path.join(SCRIPTS, name + ".script"), encoding="utf-8").read()
+        g[name] = load(src, g, name)
     return g.sotz_text
 
 
@@ -325,6 +327,8 @@ NOT_SHOWN = {
     # the author's handle, on the credit line at the foot of the pages: a name, the same in
     # every language, which st_sotz_credit places
     "sotz_pda.script": {"Windwalker"},
+    # how Melancholy Weathers' level_weathers.script names itself, looked for in the file
+    "sotz_melancholy.script": {"Melancholy Weathers scheduler"},
     # the default place's name in the weather file, compared to show the table's instead
     "ui_seasons_forecast.script": {"Chornobyl"},
 }

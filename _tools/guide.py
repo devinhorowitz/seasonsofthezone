@@ -862,6 +862,8 @@ class Guide(object):
             self.para(_("MO2's overwrite folder wins over every mod, so the weathers in it rain "
                         "in the winters all the same. Move them into a mod of their own in "
                         "MO2."), parent=note, color=cf.AMBER, pad=(0, 0), indent=24)
+        for line in season.rain_reserved(self.inst.order) if on.get() else ():
+            self.para(line, parent=note, color=cf.AMBER, pad=(0, 0), indent=24)
 
     def rain_saved(self, was, now):
         """After a save: No Rain in Winter made when it is on and its copies aren't current,
@@ -881,6 +883,8 @@ class Guide(object):
                 return [_("No Rain in Winter is made at the next launch with %s closed.")
                         % season._and(busy)]
             sources, lines = winter_rain.build(season.MODS, inst.order)
+            if not sources:                 # every weather that rains is Melancholy's now
+                return season.rain_reserved(inst.order)
             n = sum(len(f) for f in sources.values())
             return [ngettext("took the rain out of %(n)d weather (%(lines)d lines), in "
                              "\"%(mod)s\"",

@@ -267,6 +267,25 @@ meet:
 - **The PDA app** opens whichever way you like: from a PDA tab of its own, Mod App Creator's
   tile, or a key from MCM's Main page.
 
+### With Melancholy Weathers
+
+[Melancholy Weathers](https://github.com/PIPNIK-uhhhh/Melancholy-Weathers), PIPNIK's weather
+overhaul, takes Atmospherics' place. This mod works with version 1.2 of it, tested together in
+game.
+
+- **Weather odds follow the season**, off by default in MCM, tips Melancholy's odds for each
+  sky. It plans each day at 04:00, so a change shows from the next day.
+- **The Forecast page** shows every change up to 04:00. The next day isn't planned before then.
+- **The marked days** hold their clear skies and storms.
+- **Its light stays as PIPNIK made it.** Its skies and light are made for each other, so the
+  season's color, foliage, fog, wind and wetness stay off. To have them over Melancholy's, turn
+  on **The season's light over Melancholy's** on MCM's Main page. If you turn it off again, type
+  `cfg_load melancholy` in the console to bring its own colors back.
+- **Its files aren't copied.** Its license allows no changed copies of its weathers or its LUT,
+  so [No Rain in Winter](#optional-seasonal-snowfall) leaves its rain in, and
+  [seasonal LUTs](#optional-seasonal-luts) stay off.
+- **It has no snow**, and it doesn't support INVERNO.
+
 ---
 
 ## Install
@@ -1075,5 +1094,7 @@ script that comes with Atmospherics: its weight system (`weather_weights`), its 
 pre-roll (`day_plan`, `roll_day_plan`), its progression matrix, climatology and
 edge-history anti-oscillation, and `record_day_history`, which this mod looks for to know
 it is running. Its source credits PIPNIK and Sickhowl for the progression graph and the day-plan
-pre-roll. Without W.P.W.M. the odds have nothing to tip, and the Forecast page can show
-only when the sky turns and the odds for the next one.
+pre-roll. With **Melancholy Weathers** by PIPNIK, they work through its own weather manager
+instead: `start_weights`, `transition_weights` and `day_plan`. With neither, the odds have
+nothing to tip, and the Forecast page can show only when the sky turns and the odds for the
+next one.

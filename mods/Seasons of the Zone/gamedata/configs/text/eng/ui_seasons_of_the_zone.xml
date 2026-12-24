@@ -113,6 +113,12 @@
 		<text>How far to push toward the season. 1 is the full look, 0 the neutral baseline.</text>
 	</string>
 
+	<string id="ui_mcm_seasons_zone_mel_light">
+		<text>The season's light over Melancholy's</text>
+	</string>
+	<string id="ui_mcm_seasons_zone_mel_light_desc">
+		<text>Melancholy Weathers' skies and light are made for each other, so with this off the five options below do nothing. On, each season's color, foliage, fog, wind and wetness go over it, as those options say. If you turn it off again, type cfg_load melancholy in the console to bring its own colors back.</text>
+	</string>
 	<string id="ui_mcm_seasons_zone_do_grade">
 		<text>Drive color and light</text>
 	</string>
@@ -157,7 +163,7 @@
 		<text>Weather odds follow the season</text>
 	</string>
 	<string id="ui_mcm_seasons_zone_wx_season_desc">
-		<text>With Atmospherics 2.69, the season tips its odds for each sky, blended across a turn like the light: summer brings more clear days and thunderstorms, autumn more rain and fog, the winters more overcast, the thaw more fog. Your Atmospherics weights stay the base it tips. The base game's weather has no odds to tip.</text>
+		<text>With Atmospherics 2.69 or Melancholy Weathers, the season tips the odds for each sky, blended across a turn like the light: summer brings more clear days and thunderstorms, autumn more rain and fog, the winters more overcast, the thaw more fog. Your Atmospherics weights stay the base it tips. Melancholy plans each day at 04:00, so there it shows from the next day. The base game's weather has no odds to tip.</text>
 	</string>
 	<string id="ui_mcm_seasons_zone_inverno">
 		<text>INVERNO follows the season</text>
@@ -381,6 +387,7 @@
 	<string id="ui_mcm_seasons_zone_status_no_mac"><text>PDA: no tab of its own on these exes and no Mod App Creator tile, so the Seasons app opens with the key below.</text></string>
 	<string id="ui_mcm_seasons_zone_status_tab"><text>PDA: the Seasons app opens from a tab of its own in the PDA, or with the key below.</text></string>
 	<string id="ui_mcm_seasons_zone_status_plan"><text>Weather: Atmospherics' day planner. The forecast covers every change ahead.</text></string>
+	<string id="ui_mcm_seasons_zone_status_melancholy"><text>Weather: Melancholy Weathers, which plans each day at 04:00. The forecast covers every change until the next 04:00.</text></string>
 	<string id="ui_mcm_seasons_zone_status_stock"><text>Weather: the base game's scheduler, which GAMMA uses. The forecast shows the sky now, when it turns, and the odds for the next sky, which the scheduler draws at random when the time comes. Atmospherics 2.69 plans the whole day ahead.</text></string>
 	<string id="ui_mcm_seasons_zone_status_none"><text>No weather manager was found, so the Forecast page can't show the sky. The rest of the mod works.</text></string>
 	<string id="ui_mcm_seasons_zone_status_rtz"><text>Weather: Real Time Zone, from the real weather hour by hour, through Atmospherics' day planner. The forecast covers every change ahead. On remembrance days and anniversaries this mod holds the sky instead.</text></string>

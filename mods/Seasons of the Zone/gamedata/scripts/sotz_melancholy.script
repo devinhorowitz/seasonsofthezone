@@ -1,0 +1,113 @@
+-- Seasons of the Zone, for Melancholy Weathers.
+--
+-- Melancholy Weathers is PIPNIK's weather overhaul, and it takes Atmospherics' place. None of it
+-- is shipped or changed here: its weathers and skies are all rights reserved. This file only
+-- reads and sets values of its weather manager, the one its own level_weathers.script makes,
+-- while the game runs. zzz_seasons_of_the_zone.script decides when.
+--
+-- The manager works a day at a time. At 04:00 it rolls that day's changes, all of them due by
+-- 18:30, into day_plan: {start_min, category, preset, consumed}, the minutes counted from the
+-- midnight before, so 03:00 is minute 1620. The sky each change brings is drawn by a weight for
+-- each turn, transition_weights[from][to]; start_weights draws the sky a new game starts under.
+-- The day's own sky is natural_cycle and natural_preset. An emission or a psi storm on its way
+-- brings a sky of its own (pre_blowout), and then cycle, the one that shows, isn't the day's.
+--
+-- Read from 1.2 (December 16, 2026); its scheduler is the one Early Access 10 had.
+
+-- Its version is only in a comment, so in play it is told by its fields. W.P.W.M., which comes
+-- with Atmospherics, has a day_plan too, and is told by its own clock.
+function is(wm)
+    local ok, yes = pcall(function()
+        return type(wm.start_weights) == "table" and type(wm.transition_weights) == "table"
+            and type(wm.day_plan) == "table" and not wm.abs_schedule_minute
+    end)
+    return ok and yes or false
+end
+
+-- Whether the text of a level_weathers.script is its: the first lines name it
+function wrote(src)
+    return src:find("Melancholy Weathers scheduler", 1, true) ~= nil
+end
+
+-- Its skies past the six every weather has, as the six: how the PDA shows them, how the
+-- temperature reads them, and which of the season's odds they take. Any other sky as it is.
+local SKY = {cloudy_light = "cloudy", cloudy_dark = "cloudy", dream = "clear"}
+
+function sky(cycle)
+    return cycle and (SKY[cycle] or cycle)
+end
+
+-- The sky any weather manager shows, by its own name unless the manager is Melancholy's
+function shown(wm)
+    return is(wm) and sky(wm.cycle) or wm.cycle
+end
+
+local TURNS = 4 * 60                    -- the minute its day turns
+local MONTHS = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+
+-- the minute of its day, 240 to 1679
+local function minute()
+    local m = level.get_time_hours() * 60 + level.get_time_minutes()
+    return m < TURNS and m + 1440 or m
+end
+
+-- Whether its plan is today's. Under the sky it always is, or will be within seconds. The
+-- manager stands still underground, so there it can be a day old, and the day it was rolled for
+-- is compared with today's, counted as the manager counts it.
+local function plan_is_todays(wm)
+    if not level_weathers.bLevelUnderground then return true end
+    local Y, M, D, h = game.get_game_time():get(0, 0, 0, 0, 0, 0, 0)
+    local day = 365 * (Y - 2010) + D
+    for i = 1, M - 1 do day = day + MONTHS[i] end
+    if h * 60 < TURNS then day = day - 1 end
+    return wm.day_id == day
+end
+
+--- What its plan says: {now = the sky that shows, changes = {{minute, cycle, away}, ...} still
+--  to come today, in order, day = its day's first minute, to tell one day's changes from
+--  another's, now_minute, known = {away, minute}}. `known` is how far the plan reaches: the
+--  minutes until 04:00, 0 when the plan is an old one, and the minute that is.
+function reading(wm)
+    local now, holds = minute(), plan_is_todays(wm)
+    local out = {now = sky(wm.cycle or wm.natural_cycle), changes = {}, now_minute = now,
+                 day = (tonumber(wm.day_id) or 0) * 1440,
+                 known = {away = holds and TURNS + 1440 - now or 0, minute = TURNS}}
+    local last = out.now
+    for _, tr in ipairs(holds and wm.day_plan or {}) do
+        local cycle = sky(tr.category)
+        -- one cloudy sky giving way to another isn't a change the PDA can show
+        if cycle and cycle ~= last and not tr.consumed and (tr.start_min or 0) > now then
+            out.changes[#out.changes + 1] = {minute = tr.start_min, cycle = cycle,
+                                             away = tr.start_min - now}
+            last = cycle
+        end
+    end
+    return out
+end
+
+--- Hold its sky on `name` for the `left` game minutes the day has. The changes due in them are
+--  marked done, as the manager marks one it has made, and the day's own sky is set.
+--  forced_weather_change() then blends it in, but does nothing under an emission's sky, and the
+--  manager brings the day's own back after. Raises an error, with nothing changed, when no
+--  weather of that kind is there.
+function hold(wm, name, left)
+    if wm.natural_cycle ~= name then
+        local preset = wm:choose_preset(name)
+        if not preset then error("no " .. name .. " cycle") end
+        wm.natural_cycle, wm.natural_preset = name, preset
+    end
+    local last = minute() + left
+    for _, tr in ipairs(wm.day_plan) do
+        if not tr.consumed and (tr.start_min or 0) <= last then tr.consumed = true end
+    end
+    if wm.cycle ~= name then wm:forced_weather_change() end
+end
+
+--- Every table of weights it draws a sky by, each {sky = weight}
+function weights(wm)
+    local out = {wm.start_weights}
+    for _, to in pairs(wm.transition_weights) do
+        if type(to) == "table" then out[#out + 1] = to end
+    end
+    return out
+end

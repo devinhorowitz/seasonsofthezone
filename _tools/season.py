@@ -2622,6 +2622,16 @@ def toggle_status(active, prefs=None):
 # made from, so a weather mod's update is caught here and the mod made again before the
 # toggles switch it.
 
+def rain_reserved(order):
+    """What No Rain in Winter leaves out, a line or none: Melancholy Weathers' weathers."""
+    n = winter_rain.reserved(MODS, order)
+    return [ngettext(
+        "Melancholy Weathers' license allows no changed copies, so its %d weather that rains is "
+        "left as it is, and rains in the winters all the same.",
+        "Melancholy Weathers' license allows no changed copies, so its %d weathers that rain are "
+        "left as they are, and rain in the winters all the same.", n) % n] if n else []
+
+
 def rain_refresh(writing, active, prefs=None):
     """Make No Rain in Winter again when a weather it was made from has changed, and keep
     it above every mod it copies, in MO2's list as this launch switches it for `active`:
@@ -2675,7 +2685,7 @@ def rain_refresh(writing, active, prefs=None):
         out.append("    " + _("To keep it that way, run %s") % command("configure.py",
                                                                        "rain --build"))
         cfg["above"] = above
-    return out
+    return out + ["  - " + line for line in rain_reserved(order)]
 
 
 # --- seasonal soundscape ------------------------------------------------------------------
@@ -3279,6 +3289,9 @@ def lut_preview(luts, accents, on_packs, np=None):
                                  "Seasonal LUTs grade on top of Screen Space Shaders' LUT, "
                                  "which Atmospherics ships."))
         return out
+    if _lut_reserved(base):
+        out["problems"].append(_lut_reserved(base))
+        return out
     try:
         groups = lut_atlas(io.open(base[1], "rb").read())
     except (OSError, LutError) as e:
@@ -3725,6 +3738,15 @@ def lut_main_group(path, groups):
 _LUT_PLAN = []
 
 
+def _lut_reserved(base):
+    """Why no season's LUT is made from the game's, or None: Melancholy Weathers' is all
+    rights reserved."""
+    if winter_rain.melancholy(MODS, base[0]):
+        return _("The game's LUT is Melancholy Weathers', whose license allows no changed "
+                 "copies, so Seasonal LUTs can't be built on it.")
+    return None
+
+
 def lut_plan_now(refresh=False):
     """lut_plan(), worked out once a run: it lists archives."""
     if refresh or not _LUT_PLAN:
@@ -3754,6 +3776,10 @@ def lut_plan():
         plan["state"] = "blocked"
         return plan
     plan["base"] = base
+    if _lut_reserved(base):
+        plan["problems"].append(_lut_reserved(base))
+        plan["state"] = "blocked"
+        return plan
     groups = _file_groups(base[1])
     if not groups:
         plan["problems"].append(_("%s's LUT is not one Seasonal LUTs can build on: an atlas 4096 "

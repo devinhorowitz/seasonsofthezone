@@ -311,6 +311,48 @@ def t_an_older_format_is_made_again():
     return "a 2.7.0 copy reads as changed, and the build brings it to format %d" % wr.FORMAT
 
 
+MELANCHOLY = "Melancholy Weathers by PIPNIK"
+
+
+def with_melancholy(d):
+    """Melancholy Weathers' folder: two weathers that rain, one that doesn't, and a
+    level_weathers.script that names itself in its first lines, as its own does."""
+    mods = tree(d, {MELANCHOLY: {"w_rain1.ltx": weather(("0.35", "0.6")),
+                                 "w_storm9.ltx": weather(("0.9", "0.9")),
+                                 "w_clear4.ltx": weather(("0", "0"))}})
+    s = os.path.join(mods, MELANCHOLY, "gamedata", "scripts")
+    os.makedirs(s)
+    io.open(os.path.join(s, "level_weathers.script"), "w").write(
+        "-- Melancholy Weathers scheduler\nfunction get_weather_manager() end\n")
+    return mods
+
+
+@case
+def t_melancholys_weathers_are_never_copied():
+    """Its license allows no changed copy of them. The control is the same files in a mod
+    whose level_weathers.script is another's."""
+    with tempfile.TemporaryDirectory() as d:
+        tree(d, LAYOUT)
+        mods = with_melancholy(d)
+        wr.build(mods, ORDER)                           # made before Melancholy came
+        assert "w_rain1.ltx" in wr.made(mods)
+        order = [(MELANCHOLY, True)] + ORDER
+        assert sorted(wr.wanted(mods, order)) == ["w_rain5.ltx", "w_storm1.ltx"]
+        assert wr.reserved(mods, order) == 2 and wr.reserved(mods, ORDER) == 0
+        # Atmospherics' dry w_rain1 would win over Melancholy's all winter: it comes out
+        assert wr.stale(mods, order) == ([], [], ["w_rain1.ltx"]), wr.stale(mods, order)
+        wr.build(mods, order)
+        assert sorted(wr.made(mods)) == ["w_rain5.ltx", "w_storm1.ltx"], sorted(wr.made(mods))
+        assert wr.stale(mods, order) == ([], [], [])
+        # below Atmospherics, what Atmospherics has is copied still
+        assert "w_rain1.ltx" in wr.wanted(mods, ORDER + [(MELANCHOLY, True)])
+        s = os.path.join(mods, MELANCHOLY, "gamedata", "scripts", "level_weathers.script")
+        io.open(s, "w").write("function record_day_history() end\n")
+        assert wr.wanted(mods, order)["w_rain1.ltx"][0] == MELANCHOLY and \
+            wr.reserved(mods, order) == 0
+    return "2 left out and counted; the old dry copy of one comes out; another mod's are copied"
+
+
 # --- configure.py rain and play.bat, run as shipped against a scratch install -------------
 
 RAIN_MODS = [("Weather Expansion", True, {"w_rain5.ltx": weather(("0.66", "1")),
@@ -487,6 +529,37 @@ def t_rain_off_takes_it_off_and_disables_it():
         rc, out = tc.run(d, "apply", "--season", "winter_snow", tool="season.py")
         assert rc == 0 and not above_of(d)[1], "apply switched it back on:\n" + out
     return "off the calendar and disabled, and play.bat leaves it off"
+
+
+@case
+def t_the_tools_say_melancholys_rain_stays():
+    says = "Melancholy Weathers' license allows no changed copies"
+    with tempfile.TemporaryDirectory() as d:
+        tc = sandbox(d)
+        mods = with_melancholy(d)
+        tc.run(d, "rain", "--build")
+        rc, out = tc.run(d, "apply", "--season", "winter_snow", tool="season.py")
+        assert rc == 0 and says not in out, out         # in mods, but not in MO2's list
+        # in Atmospherics' place, with Weather Expansion still on
+        p = os.path.join(d, "profiles", "Default", "modlist.txt")
+        lines = ["-Atmospherics" if l == "+Atmospherics" else l for l in modlist(d)]
+        lines.insert(1, "+" + MELANCHOLY)
+        io.open(p, "w", encoding="utf-8", newline="").write("\r\n".join(lines) + "\r\n")
+        rc, out = tc.run(d, "apply", "--season", "winter_snow", tool="season.py")
+        assert rc == 0 and out.count(says) == 1 and "2 weathers that rain are left" in out, out
+        assert sorted(wr.made(mods)) == ["w_rain5.ltx"], sorted(wr.made(mods))
+        rc, out = tc.run(d, "rain")
+        assert rc == 0 and says in out and "Weather Expansion" in out, out
+        # and with nothing else that rains: said, and nothing built
+        lines = ["-Weather Expansion" if l == "+Weather Expansion" else l for l in modlist(d)]
+        io.open(p, "w", encoding="utf-8", newline="").write("\r\n".join(lines) + "\r\n")
+        rc, out = tc.run(d, "rain", "--build")
+        assert rc == 1 and says in out and "no rain to take out" not in out, out
+        rc, out = tc.run(d, "rain", "--off")
+        assert rc == 0, out
+        rc, out = tc.run(d, "rain")
+        assert rc == 0 and says in out and "rain --build" not in out, out
+    return "a line in play.bat and configure.py rain; --build refused when nothing else rains"
 
 
 @case

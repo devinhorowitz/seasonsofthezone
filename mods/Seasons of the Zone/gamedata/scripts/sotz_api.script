@@ -329,14 +329,14 @@ local function game_hour()
     return 12.0
 end
 
--- The current weather cycle, straight from Atmospherics. nil when it is not running, and
--- with no level to run in.
+-- The current weather cycle, straight from the weather manager, Melancholy Weathers' own skies
+-- as the six the others have. nil when there is none, and with no level to run in.
 local function cycle_now()
     if not in_level() then return nil end
     local ok, c = pcall(function()
         if not (level_weathers and level_weathers.get_weather_manager) then return nil end
         local wm = level_weathers.get_weather_manager()
-        return wm and wm.cycle
+        return wm and sotz_melancholy.shown(wm)
     end)
     if ok then return c end
     return nil
@@ -523,6 +523,9 @@ end
 --         `held` is the sky this mod holds today, or nil (see weather_hold). `driver` is
 --         "rtz" while Real Time Zone sets the sky from the real weather, nil otherwise; on a
 --         held day it is nil, as RTZ stands aside.
+--         `known` is {away, at} with Melancholy Weathers, whose plan is rolled a day at a time:
+--         the game minutes until the next one, at 04:00, past which nothing is planned yet (0
+--         when the plan is an old one). nil otherwise.
 function weather()
     return cached("weather", function()
         local page = zzz_seasons_of_the_zone.forecast_page()
@@ -542,6 +545,7 @@ function weather()
             --          `next` is nil and `window` = {lo, hi} game minutes says when.
             -- An empty plan with source "plan" is a settled day. With "stock" it is not.
             source = w.source,
+            known = w.known,
             window = w.window,
             forecast = w.forecast,
             odds = w.odds,

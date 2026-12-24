@@ -542,6 +542,35 @@ def t_a_lut_mod_above_becomes_the_base():
 
 
 @case
+def t_melancholy_s_lut_is_never_built_on():
+    """Melancholy Weathers' license allows no changed copy of its LUT. With it on top, the
+    build made from Atmospherics' goes off, nothing new is built, and it is said why, in the
+    preview too."""
+    with tempfile.TemporaryDirectory() as d:
+        theirs = {"textures/shaders/lut_atlas.dds": dds(1, BGRA, flat(90)),
+                  "scripts/level_weathers.script": b"-- Melancholy Weathers scheduler\n"}
+        scratch(d, LUTS, mods=[("Melancholy", False, theirs)])
+        packs(d)
+        rc, out = tc.run(d, "apply", tool="season.py")
+        assert rc == 0 and "+Seasonal LUT" in modlist(d), out
+        before = open(built(d, "textures", "shaders", "lut_atlas.dds"), "rb").read()
+        p = os.path.join(d, "profiles", "Default", "modlist.txt")
+        raw = io.open(p, encoding="utf-8", newline="").read()
+        io.open(p, "w", encoding="utf-8", newline="").write(
+            raw.replace("-Melancholy", "+Melancholy"))
+        rc, out = tc.run(d, "apply", tool="season.py")
+        assert "The game's LUT is Melancholy Weathers', whose license" in out, out
+        assert "-Seasonal LUT" in modlist(d), modlist(d)
+        assert open(built(d, "textures", "shaders", "lut_atlas.dds"), "rb").read() == before
+        p = os.path.join(d, "preview.py")
+        io.open(p, "w", encoding="utf-8").write(PREVIEW)
+        r = subprocess.run([sys.executable, p, os.path.join(d, "_tools")], cwd=d,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert "whose license" in r.stdout and " same " not in r.stdout, r.stdout + r.stderr
+        return "off and said; the build from Atmospherics' untouched; no preview of one"
+
+
+@case
 def t_a_lut_mod_that_is_off_is_not_the_base():
     """A disabled LUT mod above Atmospherics is no LUT the game loads: the seasons are built
     on Atmospherics', and the mod goes just above Atmospherics."""

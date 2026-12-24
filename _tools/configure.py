@@ -1332,12 +1332,14 @@ def cmd_order(a):
 
 
 def rain_lines(want, inst):
-    """The weathers that rain, counted by the mod MO2 takes each from, highest first."""
+    """The weathers that rain, counted by the mod MO2 takes each from, highest first, and
+    after them what is left out."""
     by = {}
+    left = ["- " + line for line in season.rain_reserved(inst.order)]
     for mod, path, digest in want.values():
         by.setdefault(mod, []).append(path)
     if not by:
-        return [_("No enabled mod has a weather that rains.")]
+        return left or [_("No enabled mod has a weather that rains.")]
     rank = {n: i for i, (n, on) in enumerate(inst.order)}
     out = [_("Weathers that rain, by the mod MO2 takes them from, highest first:")]
     for mod in sorted(by, key=lambda m: rank.get(m, -1)):
@@ -1347,7 +1349,7 @@ def rain_lines(want, inst):
         out.append("! " + _("MO2's overwrite folder wins over every mod, so the weathers in it "
                             "rain in the winters all the same. Move them into a mod of their "
                             "own in MO2."))
-    return out
+    return out + left
 
 
 def inverno_archives():
@@ -1500,7 +1502,7 @@ def cmd_rain(a):
                     "launch.",
                     "%d weathers changed since it was made; play.bat makes it again at the next "
                     "launch.", n) % n)
-        else:
+        elif want or not season.rain_reserved(inst.order):
             print("  " + _("The weathers rain in the winters as at any other time. To take the "
                            "rain out of them then, run %s")
                   % season.command("configure.py", "rain --build"))
@@ -1520,7 +1522,8 @@ def cmd_rain(a):
                 print("  " + _("No Rain in Winter is disabled in MO2."))
         return
     if not want:
-        fail(_("No enabled mod has a weather that rains, so there is no rain to take out."))
+        fail(" ".join(season.rain_reserved(inst.order)) or
+             _("No enabled mod has a weather that rains, so there is no rain to take out."))
     above = winter_rain.anchor(season.MODS, inst.order, list(want))
     if not above:
         fail(_("Every weather that rains is in MO2's overwrite folder, which wins over every "

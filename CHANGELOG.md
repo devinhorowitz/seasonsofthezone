@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Works with Melancholy Weathers.** PIPNIK's weather overhaul takes Atmospherics' place.
+  With it in, **Weather odds follow the season** tips its odds, the Forecast page reads its
+  plan, which runs to 04:00, and the marked days hold their skies. Its light is its own, so
+  the season's color, foliage, fog, wind and wetness stay off until you turn on **The season's
+  light over Melancholy's** on MCM's Main page. Its license allows no changed copies, so No
+  Rain in Winter leaves its rain in, and no seasonal LUT is built on its own. See the README's
+  [With Melancholy Weathers](README.md#with-melancholy-weathers).
 - **Seasons and INVERNO 1.11, on video.** The README links a 1:27 video of INVERNO 1.11
   following this mod's season: snow building up and melting, puddles freezing, and frost
   on the visor.

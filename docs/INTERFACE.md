@@ -20,7 +20,8 @@ At the top, under the summary, two lines show what the PDA app needs:
   App Creator missing, or another mod's PDA tabs in the place of its Launcher tab), and no
   key set.
 - **The weather scheduler.** The base game's, which GAMMA uses, or Atmospherics' day planner
-  if you've installed it. This sets how far ahead the forecast can see; see [Forecast](#forecast--the-pda-page).
+  or Melancholy Weathers' if you've installed it. This sets how far ahead the forecast can see;
+  see [Forecast](#forecast--the-pda-page).
   With Real Time Zone installed over the planner, the line names it: it sets the sky from the
   real weather, hour by hour. Red only if there's no weather manager at all.
 
@@ -67,14 +68,16 @@ Below the dial:
 ![Per-layer switches and the switches for launch](images/mcm-main-layers.png)
 
 Then one switch per layer — color and light, foliage, fog, wind, wetness — so a layer you
-would rather tune yourself can be switched off on its own. **The season's LUT** grades the
-frame with each season's LUT, once `play.bat` has built them from the ones set in
+would rather tune yourself can be switched off on its own. With Melancholy Weathers installed,
+one more comes before them: **The season's light over Melancholy's**, off by default. While it
+is off, the five do nothing. **The season's LUT** grades the frame with each season's LUT, once `play.bat` has built them from the ones set in
 `configure.bat`; off, each level keeps the game's own (see the README's
 [Optional: seasonal LUTs](../README.md#optional-seasonal-luts)). **Weather odds follow the
-season**, off by default, tips Atmospherics 2.69's odds for each sky by the season, blended
-across a turn: more clear days and thunderstorms in summer, more rain and fog in autumn,
+season**, off by default, tips Atmospherics 2.69's odds for each sky by the season, or
+Melancholy's, blended across a turn: more clear days and thunderstorms in summer, more rain and fog in autumn,
 more overcast in the winters, more fog in the thaw. Your Atmospherics weights stay the base
-it tips; the base game's weather has no odds to tip.
+it tips. Melancholy plans each day at 04:00, so there it shows from the next day. The base
+game's weather has no odds to tip.
 
 Below those are the three switches for what `play.bat` changes at launch, which can't
 change mid-session. **Swap textures with the season** is the master switch for seasonal
@@ -297,6 +300,10 @@ forecasts it the way a forecaster would: times are rounded and can be off by an 
 a day ahead, about one call in ten is wrong, and both get better as the change gets closer.
 The percentage beside each call is how often calls like it come true. **Exact weather
 forecast** in MCM shows the plan as it will happen instead.
+
+**Melancholy Weathers' scheduler** plans one day at a time, at 04:00. The page forecasts it the
+same way, but only that far: the list is headed **Until 04:00**, and the ribbon ends there. Its
+changes all come by 18:30, so in the evening the sky reads **settled until 04:00**.
 
 ### Where the numbers come from
 

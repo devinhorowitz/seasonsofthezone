@@ -137,6 +137,7 @@
 	<!-- под значками неба: «Дождь, через 2 часа» -->
 	<string id="st_sotz_fc_next"><text>$sky, $when</text></string>
 	<string id="st_sotz_fc_settled"><text>без перемен</text></string>
+	<string id="st_sotz_fc_settled_until"><text>без перемен до $at</text></string>
 	<string id="st_sotz_fc_any_moment"><text>вот-вот</text></string>
 	<string id="st_sotz_fc_in_an_hour"><text>через час</text></string>
 	<string id="st_sotz_fc_in_hours_one"><text>через $n час</text></string>
@@ -164,7 +165,9 @@
 	<string id="st_sotz_fc_turns_between_many"><text>до смены $from–$to ч</text></string>
 	<string id="st_sotz_fc_next_sky"><text>Следующая погода</text></string>
 	<string id="st_sotz_fc_next_24h"><text>Ближайшие 24 часа</text></string>
+	<string id="st_sotz_fc_until"><text>До $at</text></string>
 	<string id="st_sotz_fc_anyones_guess"><text>Что будет дальше — не угадать.</text></string>
+	<string id="st_sotz_fc_not_planned_yet"><text>Погода нового дня ещё не запланирована.</text></string>
 	<string id="st_sotz_fc_nothing_planned"><text>Дальше ничего не запланировано.</text></string>
 	<string id="st_sotz_fc_nothing_forecast"><text>Дальше ничего не ожидается.</text></string>
 	<string id="st_sotz_fc_settled_planned"><text>Без перемен: смена погоды не запланирована.</text></string>

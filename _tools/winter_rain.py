@@ -9,6 +9,9 @@ rain_density set to 0 and nothing else changed, and the calendar turns it on in 
 DLTX can't do it: the game loads every .ltx in the weathers folder as a weather of its own
 (CEnvironment::load_weathers), so a mod_*.ltx there would be loaded as a broken weather.
 
+Melancholy Weathers' weathers are left as they are: they are all rights reserved, and its
+license allows no changed copy, even for a player's own use. reserved() counts them.
+
 Each copy names the mod it was made from and that copy's SHA-256 on its first line, so a
 copy whose source has changed since can be told apart; play.bat makes the mod again then.
 
@@ -136,14 +139,43 @@ def _read(path):
     return raw, raw.decode("latin-1")
 
 
-def wanted(mods, order):
-    """{file name: (mod, path, sha256)} for every winning weather that rains."""
-    out = {}
+def melancholy(mods, name):
+    """Whether the mod `name` is Melancholy Weathers, whose level_weathers.script names itself
+    in its first lines. Its weathers and its LUT are all rights reserved."""
+    try:
+        with open(os.path.join(mods, name, "gamedata", "scripts", "level_weathers.script"),
+                  "rb") as fh:
+            return b"Melancholy Weathers scheduler" in fh.read()
+    except OSError:
+        return False
+
+
+def _rainy(mods, order):
+    """({file name: (mod, path, sha256)} for every winning weather that rains and can be
+    copied, the number that rain and are Melancholy Weathers')."""
+    out, left, theirs = {}, 0, {}
     for low, (mod, path) in sorted(weather_files(mods, order).items()):
         raw, text = _read(path)
-        if rains(text):
+        if not rains(text):
+            continue
+        if mod not in theirs:
+            theirs[mod] = melancholy(mods, mod)
+        if theirs[mod]:
+            left += 1
+        else:
             out[low] = (mod, path, hashlib.sha256(raw).hexdigest())
-    return out
+    return out, left
+
+
+def wanted(mods, order):
+    """{file name: (mod, path, sha256)} for every winning weather that rains, but for
+    Melancholy Weathers'."""
+    return _rainy(mods, order)[0]
+
+
+def reserved(mods, order):
+    """How many of the winning weathers that rain are Melancholy Weathers', and stay wet."""
+    return _rainy(mods, order)[1]
 
 
 def made(mods):
