@@ -17,6 +17,9 @@ configure.
 *[A Year in the Zone](https://youtu.be/n7p4iXlqmh4) (2:41): the same camera moves filmed in
 all six seasons, with the date running on the Zone's own calendar.*
 
+*Newer: [Seasons of the Zone × Project INVERNO](https://youtu.be/Eja5Wp_xOWk) (1:27), with the live snow and
+ice of [INVERNO 1.11](#inverno-111).*
+
 That is the part that works out of the box. Underneath it is a scheduler, and the six
 seasons are the calendar it ships with — see
 **[the calendar underneath](#the-calendar-underneath)**.
@@ -881,7 +884,14 @@ Zone hands it to those scripts alone, so the rain's sound and drops stay off.
 INVERNO 1.11 (December 2026) is the full version. It has its own weather, shaders and five
 seasons, and recolors the leaves, the grass and the ground as they change. It needs
 Atmospherics off, Screen Space Shaders 24 hotfix 2 and Modded Exes 2026.12.19 or newer: older
-exes crash while a level loads. To run it with this mod:
+exes crash while a level loads.
+
+[![Low sun over a snow-covered field in Cordon. Click to watch Seasons of the Zone × Project INVERNO on YouTube.](docs/images/seasons-x-inverno.jpg)](https://youtu.be/Eja5Wp_xOWk)
+
+*[Seasons of the Zone × Project INVERNO](https://youtu.be/Eja5Wp_xOWk) (1:27): Fabio Conte's INVERNO 1.11 following
+this mod's season, filmed in game. Snow, ice, frost and thaw are sped up.*
+
+To run it with this mod:
 
 - Install it with MO2, not with Set up INVERNO, and keep it on all year: its items stay in
   saves. Its author puts it at the end of MO2's list and deletes the shader cache.

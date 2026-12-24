@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Seasons and INVERNO 1.11, on video.** The README links a 1:27 video of INVERNO 1.11
+  following this mod's season: snow building up and melting, puddles freezing, and frost
+  on the visor.
+
 ## 2.14.1 — 2026-12-23
 
 - **The game keeps its compiled shaders between starts.** Listing the color grade presets in
