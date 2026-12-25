@@ -2,7 +2,8 @@
 
 Where each part of Seasons of the Zone sits in MO2, and which parts do not care. Line
 numbers below are from the reference install's `profiles/G.A.M.M.A/modlist.txt` and are
-examples only.
+examples only. On this page, "above" and "below" go by that file too, where above wins; MO2's
+window shows the list the other way up ([below](#how-mo2-priority-works)).
 
 ---
 
@@ -48,7 +49,7 @@ so there is nothing for it to win or lose at any line.
 Script order is not MO2's either. MO2 merges every enabled mod's `gamedata/scripts` into
 one directory; the engine lists that directory and calls each script's `on_game_start()`
 in filename order (`axr_main.script`, the `file_list_open_ex` loop). That is why the
-scripts are named `zzz_*`: they run after `ssfx_*`, `level_weathers`, `ui_mcm` and
+two main scripts are named `zzz_*`: they run after `ssfx_*`, `level_weathers`, `ui_mcm` and
 `yawm_snowfall`. The name is a convention rather than a requirement: the mod's first apply
 runs on `actor_on_first_update`, after every `on_game_start`, and it re-applies after any
 MCM change and re-asserts drifted values every 5 seconds. MCM finds the settings page by
@@ -81,18 +82,19 @@ first word with a digit in it, GAMMA's number aside, is used instead, and `apply
 `status` say so until you pick it in `configure.bat`. With no such mod, or more than one,
 the entry is skipped with a warning.
 
-What each wins over on the reference install:
+What the main ones win over on the reference install. `_tools\seasons_config.example.py`
+has all of its entries:
 
 | Mod | Wins over | Why |
 |---|---|---|
 | INVERNO Winter Textures | `388- Aydins Grass Tweaks SSS Terrain LOD Compatibility` | 14 shared `textures/terrain/*_lod_textures.dds`. INVERNO also carries `settings_screenspace_TERRAIN.h` / `_PUDDLES.h`, so it must win over SSS and Atmospherics too, and 388 already does. With Glossy Puddles Overhaul v2.1, delete its `_PUDDLES.h`, or every winter load crashes (README, *INVERNO with Glossy Puddles Overhaul*). |
 | INVERNO Partly Snowy | `INVERNO Winter Textures` | All 52 of its files are also in base INVERNO; it is an overlay. |
 | Winter PDA Maps | `INVERNO Partly Snowy` | Wins over both INVERNO mods: INVERNO ships its own `textures/ui/ui_global_map.dds` and is on in the same seasons. |
-| PanceRide Summer / Autumn | `388- Aydins …` | Shares no file with 388. It works because 388 wins over Atmospherics, SSS 24 and the Aydin base pack. |
+| Grizzly's CCon Spring / Summer / Autumn / Dead | `388- Aydins …` | Wins over the Aydin packs, and loses to INVERNO, so its snow still wins in the winters. Only one of the four is ever on. |
 | Winter Loading Screens | `282- GAMMA Loading Screens` | 132 `textures/intro` files. |
-| Winter Footsteps | `MovementSFX 2026.09.27 - oleh5230` | Wins over every footstep mod. Oleh's MovementSFX, kept above GAMMA's own sound mods, ships 24 of the same player step sounds. On G.A.M.M.A. 0.9.5.1 the highest is Oleh's NPC Footstep Sounds, which shares 12 NPC step names with it: anchor it above that one. |
+| Winter Footsteps | `Oleh's NPC Footstep Sounds` | Wins over every footstep mod. On G.A.M.M.A. 0.9.5.1 this one is the highest, and shares 12 NPC step names with it. Oleh's MovementSFX, kept above GAMMA's own sound mods, ships 24 of the same player step sounds. |
 | SSS24 ICE Module | `190- Screen Space Shaders 24` | 15 shared water shaders; above SSS it also wins `gamemtl.xr` over G.A.M.M.A. Footsteps. |
-| Swamp Ground Fog | `Atmospherics 2.69 RC7.3 hotfix SSS24` | Shares nothing; it is there only to keep it with the weather mods. |
+| Swamp Ground Fog | `Atmospherics 2.69 hotfix 1 SSS24` | Shares nothing; it is there only to keep it with the weather mods. |
 
 **Choosing the mod it wins over.** `configure.bat` picks it from the files the mods share.
 To check by hand, run `py _tools\season.py whowins <path inside gamedata> --for "<the mod>"`
@@ -166,12 +168,11 @@ cold-survival system in its base module (see the README's
 [seasonal snowfall](../README.md#optional-seasonal-snowfall)). The rest of this section is
 for a copy of the old addon.
 
-With the addon installed, run `patches/apply_seasonal_snowfall.py` on it. Its position
-does not matter: nothing else
-ships `yawm_snowfall.script`, its snow particle files are identical to the stock Particles
-Cinematic VFX copies, and the gate finds Seasons of the Zone by module name. Keep the
-addon enabled all year; the gate decides what plays in each season. Do not put it in
-`TOGGLE_MODS`.
+With the addon installed, run `patches/apply_seasonal_snowfall.py` on it. Its position does
+not matter: nothing else ships `yawm_snowfall.script`, its snow particle files are identical
+to the stock Particles Cinematic VFX copies, and the gate finds Seasons of the Zone by
+module name. Keep the addon enabled all year; the gate decides what plays in each season. Do
+not put it in `TOGGLE_MODS`.
 
 **The one hazard.** The addon also ships `gamedata/scripts/level_weathers.script`, an older
 version of the weather manager. Remove it before enabling the addon (delete it, hide it in
@@ -234,10 +235,11 @@ and `play.bat` stops for a keypress instead of launching.
 **Recovery:**
 
 1. Close MO2. It rewrites `modlist.txt` from memory on exit.
-2. Restore `profiles/<profile>/modlist.txt` from a snapshot. `season.py` keeps one from
-   before every toggle in `_baseline/modfile-backups/`. Do not recover by re-checking the
-   re-added mods where MO2 put them: at the top of the file, SSS and Atmospherics would
-   then win over mods that are meant to win over them.
+2. Restore `profiles/<profile>/modlist.txt` from a snapshot. `season.py` takes one before
+   each change it makes to the list, and keeps the newest ten in
+   `_baseline/modfile-backups/`. Do not recover by re-checking the re-added mods where MO2
+   put them: at the top of the file, SSS and Atmospherics would then win over mods that are
+   meant to win over them.
 3. Without a snapshot: check Seasons of the Zone and the snowfall addon, re-enable SSS,
    Atmospherics and Modded Exes and drag them back to where they were, check every
    `above` name in `seasons_config.py` still exists, and run `season.py status`.

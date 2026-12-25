@@ -1,10 +1,15 @@
 # Install guide
 
-A first install and every window it opens. The screenshots come from one run, start to
-finish, on a copy of a GAMMA install that already had ten seasonal
-mods in MO2 and no Seasons of the Zone setup yet, on September 26, which Polesia's
-calendar puts in autumn. The numbers on each screenshot match the list under it. The GAMMA folder in these
+A first install and every window it opens. The screenshots come from one run of version
+2.0.0, start to finish, on a copy of a GAMMA install that already had ten seasonal mods in
+MO2 and no Seasons of the Zone setup yet, on September 26, which Polesia's calendar puts in
+autumn. The numbers on each screenshot match the list under it. The GAMMA folder in these
 screenshots is `C:\GAMMA`; yours is wherever `ModOrganizer.exe` is.
+
+Later versions add a few things the screenshots don't show, all optional: **Set up
+INVERNO...** and **Snow, not rain** on the Seasonal mods step, and **The dice** and **LUTs
+and accents...** on the Seasons step. The [README](../README.md) and
+[CONFIGURING.md](CONFIGURING.md) cover them.
 
 *The texture mods shown are third-party mods, not included here.*
 

@@ -24,8 +24,10 @@ which the script reads when it loads, and draws a dial for it with Pillow. A fil
 not read leaves the Polesia dates running. `--mapping met` uses Ukraine's meteorological
 convention for one run of the tools.
 
-The season comes from `os.date()` in game and `datetime.date.today()` in the tooling.
-There is no server, no save data and no timer.
+The season comes from `os.date()` in game and `datetime.date.today()` in the tooling, or,
+with MCM's **Calendar runs on** set to the game's clock, from the in-game date, which the
+game writes to `appdata\seasons_clock.txt` for the tooling. Nothing about the season is
+kept in a save.
 
 ## Blending
 
@@ -59,9 +61,9 @@ engine's.
 foliage red and blue.
 
 The values are in `gamedata/configs/seasons_of_the_zone.ltx`, one section per season plus
-`[neutral]`. `_tools/build_seasons_ltx.py` generates that file from its tables, the seven
-`Seasons_*.ltx` presets in `configs/seasons_presets/`, and the dial's colors; edit the
-tables and regenerate rather than editing the file.
+`[neutral]`. `_tools/build_seasons_ltx.py` generates that file and the seven
+`Seasons_*.ltx` presets in `configs/seasons_presets/` from its tables; edit the tables and
+regenerate rather than editing the files.
 
 A `cfg_load` preset is a text file of console commands in `appdata/`. With a preset
 chosen for a season on its own page, the mod reads it when the table is loaded and again

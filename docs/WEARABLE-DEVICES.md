@@ -21,7 +21,8 @@ That is the whole feature. Everything below is how little it costs.
 
 ## What it costs you
 
-One new file in your sensor style, three lines of wiring, one key in a tier table.
+One new file in your sensor style, one block of wiring, and, for the Vektor, one key in a
+tier table.
 
 ### `wd_sensor_blowout.script`
 
@@ -93,8 +94,8 @@ throws — a missing manager, a save loaded before the world is up, an absent At
 all return nil rather than raising. Your `sense()` needs a nil check, not a `pcall`.
 
 **It is cheap enough for a per-frame sensor.** Every result is cached for two real
-seconds, so calling it on your 200ms sensor interval costs one table lookup nineteen times
-out of twenty.
+seconds, so calling it on your 200ms sensor interval costs one table lookup nine times out
+of ten.
 
 **The contract is versioned.** `sotz_api.VERSION` is an integer that only rises, and only
 when an existing field changes meaning; new fields are added without a bump. Check `>=`.
@@ -127,7 +128,7 @@ Same guarantees, same cost, if any of it appeals:
 | call | gives you |
 |---|---|
 | `sotz_api.temperature()` | air temperature, and `band` / `freezing` / `frost` / `thaw` |
-| `sotz_api.weather()` | what the sky is doing and what it does next, from Atmospherics' own plan |
+| `sotz_api.weather()` | what the sky is doing, and what it does next where the weather mod plans ahead, as Atmospherics does |
 | `sotz_api.calendar()` | the season, the next turn of it, and the days the Zone marks |
 
 Temperature is the interesting one for a device, because Anomaly has no ambient

@@ -167,7 +167,7 @@ too, and copy the file it names only if they agree.
 Tell the player: from now on, close MO2 and start the game with `play.bat` in the GAMMA folder.
 It stages the season, then starts MO2's entry itself. Starting from MO2 still works, but only
 `play.bat` moves the seasonal mods with the date. Ask them to load a save, open the Seasons app
-(its PDA tile, or the key from MCM's Main page), then quit and tell you. Then read
+(its PDA tab or tile, or the key from MCM's Main page), then quit and tell you. Then read
 `<gamePath>\appdata\logs\xray_<Windows user name>.log` and report:
 
 - lines containing `STACK TRACEBACK` or `FATAL` (search without case);

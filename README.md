@@ -97,7 +97,7 @@ Seasons of the Zone is two independent halves, and you can use either on its own
 
 | | What it is | Configurable? |
 |---|---|---|
-| **Seasonal atmosphere**, in game | Twenty console values blended across the date. Color, fog, wind, wetness. | Its strength, per layer, in MCM |
+| **Seasonal atmosphere**, in game | Twenty console values blended across the date. Color, foliage, fog, wind, wetness. | Its strength, per layer, in MCM |
 | **Seasonal mods**, at launch | A scheduler that decides which mods MO2 mounts today | Yes — this is the open half |
 
 The seasonal-mods half has nothing seasonal about it. It maps a date to a set of names,
@@ -195,8 +195,10 @@ Pripyat in August 2012. A fresh save hears *"6 years since Operation Fairway"*, 
 count advances as the save ages. Heart of Chornobyl is set in 2021-22, still ahead of
 Anomaly's own calendar, so it carries no count at all.
 
-Five switches on the MCM Main page turn any of it off. The artifact seed is the only part
-of the mod that writes to your save.
+Five switches on the MCM Main page turn any of it off. The artifacts are the only objects
+the mod adds to your save. It also keeps two small notes there: which levels have had the
+day's artifacts, and which factions have opened their
+[emission forecast](docs/INTERFACE.md#the-ecologist-forecast) to you.
 
 ---
 
@@ -206,9 +208,8 @@ of the mod that writes to your save.
 - **Screen Space Shaders** and the **Modded Exes** DX11 build GAMMA ships with it,
   **2026.6.21 or later**. Older exes keep the shaders built from the last season's shader
   files, so `play.bat` sets their shader cache aside when those files change, and the game
-  takes longer to start then. Nine of
-  the twenty values are SSS's own; an older exe does not have them, and the mod says so in
-  the log.
+  takes longer to start then. Nine of the twenty values are SSS's own; an exe without them
+  skips them, and the mod says so in the log.
 - **MCM**
 - Nothing more for **the PDA app**. Open it whichever way you like: from a tab of its own in
   the PDA (Modded Exes 2026.7.31 or later), from a tile in **Mod App Creator**'s launcher if
@@ -216,13 +217,14 @@ of the mod that writes to your save.
   has no way in.
 - **Python 3.8 or later**, for `play.bat` and `configure.bat` only. The python.org installer
   is enough.
-- For some things only, opening an archive: an optional `LAYOUT` texture set's, a LUT
-  pack's, or a mod's installed from the setup. A `.7z` opens with the 7-Zip that GAMMA's
-  own installer ships, or else with the py7zr package. A `.rar` needs the rarfile package,
-  and opens with WinRAR or that 7-Zip. The setup offers to install a package when it is
-  needed. By hand, type `py -m pip install rarfile` (or `py7zr`) in Command Prompt, not in
-  Python.
-  `py -m pip install pillow` draws the year dial for a calendar of your own.
+- For some things only, a **Python package**. The setup offers to install one when it is
+  needed. By hand, type `py -m pip install rarfile` (or another name) in Command Prompt, not
+  in Python.
+  - **rarfile** opens a `.rar` - a texture set, a LUT pack, or a mod installed from the
+    setup - with WinRAR or 7-Zip. A `.7z` needs no package: it opens with the 7-Zip that
+    GAMMA's own installer ships, or else with **py7zr**.
+  - **pillow** draws the year dial for a calendar or season names of your own.
+  - **numpy** builds the seasons' [color accents](#optional-seasonal-luts).
 
 ### Outside GAMMA
 
@@ -326,10 +328,11 @@ than deletes, and keeps your setup on an update.
 [docs/INSTALL-WITH-CLAUDE.md](docs/INSTALL-WITH-CLAUDE.md) is the whole procedure.
 
 `play.bat` fetches the day's real weather - Chornobyl's, or a place you pick in the
-setup - checks the date, switches the seasonal mods, and starts the game. Most days it changes nothing. Paths come from `ModOrganizer.ini`, so the
-drive, game folder and profile are read rather than assumed. To see what the next launch
-will do without starting anything, use **Preview the next launch** in `configure.bat`, or
-run `py _tools\season.py status` in the GAMMA folder.
+setup - checks the date, switches the seasonal mods, and starts the game. Most days it
+changes nothing. Paths come from `ModOrganizer.ini`, so the drive, game folder and profile
+are read rather than assumed. To see what the next launch will do without starting
+anything, use **Preview the next launch** in `configure.bat`, or run
+`py _tools\season.py status` in the GAMMA folder.
 
 **Running a command:** the commands here run in a Command Prompt opened in your GAMMA
 folder, the one with `ModOrganizer.exe` and `play.bat`. In File Explorer, open that folder,
@@ -428,18 +431,24 @@ own value back. [CONFIGURING.md](docs/CONFIGURING.md#grass-by-the-season) has th
 **Mod Configuration Menu → Seasons of the Zone** has a Main page, then one for each
 season your calendar has on: seven pages with the default calendar.
 
-- **Main** — the year dial and today's date; the master switch; season (automatic, or
-  pin one — a pin also decides what is staged at the next launch);
-  [the dice](#rolling-the-season), a chance at each launch of another season; what the
-  calendar runs on, the real date or [the game's own clock](#the-games-own-clock), and how
-  fast;
-  transition length (0 for a hard switch on the boundary date, 14 by default);
-  intensity (0 is GAMMA's stock look, 1 the full season); one switch per layer: color,
-  foliage, fog, wind, wetness, and [the season's LUT](#optional-seasonal-luts); the three
-  launch-time switches, for textures, ambient sound and grass; the PDA messages, on loading
-  in, as the season turns while you play, and, if you turn it on, as the weather turns; and
-  **PDA notifications**, which silences every one of them, as **Silence** at the foot of the
-  app's pages does.
+- **Main**, from the top:
+  - the key and tab that open the PDA app, today's date and the year dial;
+  - the master switch, and the season: automatic, or pin one. A pin also decides what is
+    staged at the next launch;
+  - [the dice](#rolling-the-season), a chance at each launch of another season;
+  - what the calendar runs on, the real date or
+    [the game's own clock](#the-games-own-clock), and how fast;
+  - transition length (0 for a hard switch on the boundary date, 14 by default) and
+    intensity (0 is GAMMA's stock look, 1 the full season);
+  - one switch per layer: color, foliage, fog, wind, wetness, and
+    [the season's LUT](#optional-seasonal-luts). **Weather odds follow the season** is off
+    until you turn it on;
+  - the three launch-time switches, for textures, ambient sound and grass;
+  - [the marked days](#six-days-the-zone-marks), the temperature unit and the emission
+    forecast;
+  - the messages: on loading in, as the season turns while you play, and, if you turn it
+    on, as the weather turns. **PDA notifications** silences every PDA message, as
+    **Silence** at the foot of the app's pages does.
 - **Spring, Summer, Autumn, Winter, Deep winter, Late winter** — that season's color
   grade preset, [how much of your grass it keeps](#grass-by-the-season), a read-out of the
   values it resolves to, and a checkbox for each seasonal mod on in it. The pages take your
@@ -534,14 +543,14 @@ follow the weather there.
 **Presets** keep a setup under a name - the calendar and season names, the events, the
 seasonal mods, texture sets and sound - to load again, or to share. The setup's first
 step offers yours to start from, and the Review step saves nothing until you say. Load
-one made on another install and the mods you don't have are left out. Four calendars come with the
-tool, and a **GAMMA example**: the seasonal mods these tools were made with, set up for the
-GAMMA mods you have installed. Its texture sets come from `.7z` archives (see
+one made on another install and the mods you don't have are left out. Four calendars come
+with the tool, and a **GAMMA example**: the seasonal mods these tools were made with, set up
+for the GAMMA mods you have installed. Its texture sets come from `.7z` archives (see
 [Requirements](#requirements)), and it names mods by their folder names in GAMMA, so a mod
 you have renamed is left out.
 
-
-**By hand.** Both write `_tools\seasons_config.py`, which you can also edit yourself:
+**By hand.** The window and the commands both write `_tools\seasons_config.py`, which you can
+also edit yourself:
 
 ```python
 TOGGLE_MODS = {
@@ -590,8 +599,8 @@ py _tools\season.py whowins textures/map/map_escape.dds --for "Winter PDA Maps (
 ```
 
 Use that name. If no other mod ships the file, any position works. `--for` keeps your mod
-out of the answer, which matters when it is enabled at the top of the list, where MO2 puts
-a fresh install.
+out of the answer. That matters for a mod you've just installed: MO2 gives it the highest
+priority, so until it is moved it wins every file it ships.
 
 `play.bat` moves a seasonal mod just below the mod it wins over in MO2's left pane when it
 sits above it, and the mods it makes too. To keep your load order as it is, tick **Keep my
@@ -627,29 +636,30 @@ INVERNO's ModDB page links to.
 
 **INVERNO with Glossy Puddles Overhaul.** INVERNO's texture part ships
 `gamedata\shaders\r3\settings_screenspace_PUDDLES.h`, written for stock SSS. Glossy Puddles
-Overhaul, which ROMEO ships, has its own copy, and its terrain shader needs it. Once
-INVERNO sits above Glossy in MO2 (above every footstep mod, say, or freshly installed at the
-top), INVERNO's copy wins, the terrain shader fails to compile, and every winter load
-crashes. There is no crash message; the log's last lines read
-`undeclared identifier 'G_PUDDLES_TERRAIN_EDGE'`. Delete INVERNO's
-`settings_screenspace_PUDDLES.h`, which costs only its smaller winter puddles. To keep
-those, put Glossy's own copy in its place with `G_PUDDLES_GLOBAL_SIZE` set to `0.05f`. Keep
-INVERNO's `settings_screenspace_TERRAIN.h`: it sets the terrain parallax up for INVERNO's
-textures, and Glossy ships no copy of it.
+Overhaul, which ROMEO ships, has its own copy, and its terrain shader needs it. Once INVERNO
+wins over Glossy in MO2, as a mod you've just installed does, the terrain shader gets
+INVERNO's copy and fails to compile, and every winter load crashes. There is no crash
+message; the log's last lines read `undeclared identifier 'G_PUDDLES_TERRAIN_EDGE'`. Delete
+INVERNO's `settings_screenspace_PUDDLES.h`, which costs only its smaller winter puddles. To
+keep those, put Glossy's own copy in its place with `G_PUDDLES_GLOBAL_SIZE` set to `0.05f`.
+Keep INVERNO's `settings_screenspace_TERRAIN.h`: it sets the terrain parallax up for
+INVERNO's textures, and Glossy ships no copy of it.
 
 **Ice under your own feet.** This is for the ICE mod only: Screen Space Shaders' "04 - SSR
 Water - [ ICE VERSION ]" option from the table above, installed as a seasonal mod of its
 own. It is not INVERNO, and GAMMA and ROMEO don't include it. Without it, skip this: the
-file below would only make your own steps in water sound like ice. The Modded Exes read
-`gamedata/materials/material_pairs_*.ltx` after `gamemtl.xr`, and some sound mods use that
-to set the player's steps on water to splashes: Oleh's MSIG and MovementSFX ship
-`material_pairs_actor_collide.ltx`, Dark Signal Amplified Footsteps ships
-`material_pairs_water_collide.ltx`. Then NPCs and mutants walk on ice and you splash. The
-files are read in name order, so one more in the ICE mod's own folder, named to come last,
-puts your steps back to ice and takes away the water splash those files show as you land,
-only while the ice is on. The ICE mod has no `materials` folder, so make
-`gamedata\materials\` in its folder and save this there as
-`material_pairs_zz_ice_actor_steps.ltx`:
+file below would only make your own steps in water sound like ice.
+
+With some sound mods, NPCs and mutants walk on that ice and you splash. The Modded Exes read
+`gamedata/materials/material_pairs_*.ltx` after `gamemtl.xr`, and those mods use that to set
+the player's steps on water to splashes: Oleh's MSIG and MovementSFX with
+`material_pairs_actor_collide.ltx`, Dark Signal Amplified Footsteps with
+`material_pairs_water_collide.ltx`.
+
+The files are read in name order, so one more, named to come last, puts your steps back to
+ice and takes away the water splash those files show as you land. Kept in the ICE mod's own
+folder, it works only while the ice is on. That mod has no `materials` folder, so make
+`gamedata\materials\` in it and save this there as `material_pairs_zz_ice_actor_steps.ltx`:
 
 ```ini
 @[creatures\actor@materials\water]
@@ -683,11 +693,14 @@ py _tools\configure.py mcm oleh_sounds/weapons/ice_patch --in "deep winter" --to
 
 GAMMA's bundled Oleh's Extended MovementSFX and Dark Signal Amplified Footsteps, which ROMEO
 runs, have no such switch. Put hard-surface sounds in the ICE mod's folder under their water
-names instead: `sounds\jump\jump_water_1.ogg` to `_5` and `sounds\landing\landing_water_1.ogg`
-to `_3`, copies of that mod's own `jump_asphalt` and `landing_asphalt` sounds. Dark Signal also
-plays a step of its own on water, `sounds\footstep\n_water_1.ogg` to `_6`: copy the ICE
-module's `n_ice` steps over those. The ICE mod has to sit above that sound mod in MO2.
-BamaWater worked this out on ROMEO.
+names instead:
+
+- `sounds\jump\jump_water_1.ogg` to `_5`: copies of that sound mod's `jump_asphalt` sounds.
+- `sounds\landing\landing_water_1.ogg` to `_3`: copies of its `landing_asphalt` sounds.
+- For Dark Signal, which plays a step of its own on water, also
+  `sounds\footstep\n_water_1.ogg` to `_6`: copies of the ICE module's `n_ice` steps.
+
+The ICE mod has to win over that sound mod in MO2. BamaWater worked this out on ROMEO.
 
 If MO2 can mount it as a folder, it can be seasonal: footstep audio, menu art, a flower pack.
 
@@ -739,7 +752,7 @@ mods, texture sets and sound - with every table described;
 
 Point the soundscape at the ambience mod that wins your
 `configs/environment/ambients/presets/` files: pick it in `configure.bat`, beside
-**Ambient sound follows the season**, from the mods you have with them, highest in MO2
+**Ambient sound follows the season**, from the mods you have with them, highest priority
 first. Or `py _tools\configure.py sound` lists them, and `configure.py sound "<mod>"` picks
 one. Its sound channels are then gated per season, so each of the six sounds different:
 spring keeps the dawn chorus and loses the crickets, summer has everything, autumn loses the
@@ -750,7 +763,7 @@ Crows and owls stay all year.
 
 Both of Shrike's packs are covered: Dark Signal Weather and Ambiance Audio, which GAMMA
 ships, and Dark Signal Amplified Soundscape, which names its insects and leaves its own way.
-A pack installed above the one the soundscape reads from wins those files back, and the
+A pack that wins over the one the soundscape reads from takes those files back, and the
 seasons stop reaching them; `py _tools\season.py status` names the pack and the command
 that switches to it.
 
@@ -897,9 +910,9 @@ py _tools\configure.py rain --build
 That makes **No Rain in Winter (seasonal)**: copies of every installed weather that rains,
 with the rain set to 0 and nothing else changed, on in winter and deep winter. Late winter,
 the thaw, keeps its rain. `play.bat` makes it again when one of those weathers changes, as
-an Atmospherics update would, and keeps it above them in MO2. `configure.py rain` shows what
-it copies; unticking the box, or `rain --off`, takes it off the calendar and disables it
-(with MO2 open, at the next launch).
+an Atmospherics update would, and keeps it winning over them in MO2. `configure.py rain`
+shows what it copies; unticking the box, or `rain --off`, takes it off the calendar and
+disables it (with MO2 open, at the next launch).
 
 The PDA's forecast says what falls: while the patched addon snows, a rain sky reads Snow and
 a storm Snowstorm, or Sleet and Sleet storm where the weather still rains too, as in late
@@ -988,7 +1001,7 @@ In `configure.bat`, click **LUTs and accents...** on the guided setup's seasons 
 open the advanced editor's Seasons tab), and under *The look of each season* pick a LUT and
 a percent for each season you want one in. Or `py _tools\configure.py lut` lists the LUTs
 found, and `configure.py lut winter Iris 60` sets one. At the next launch `play.bat`
-builds a mod called `Seasonal LUT` from them and places it just above the mod whose LUT
+builds a mod called `Seasonal LUT` from them and places it to win over the mod whose LUT
 the game uses. In the game each level's own LUT gives way to the season's mix of it,
 crossfading as the seasons turn. Each season's MCM page names its LUT, and **The season's
 LUT** on the Main page turns them off.

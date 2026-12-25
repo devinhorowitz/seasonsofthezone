@@ -2,9 +2,9 @@
 
 Seasons of the Zone is two halves that share a name and nothing else.
 
-The **seasonal atmosphere** blends twenty console values — color, fog, wind, wetness —
-across the date, in game. It is about seasons, it needs no configuration, and it is not
-what this page is about.
+The **seasonal atmosphere** blends twenty console values — color, foliage, fog, wind,
+wetness — across the date, in game. It is about seasons, it needs no configuration, and it
+is not what this page is about.
 
 The **seasonal mods** half is a scheduler, run by `play.bat` before the game starts. It maps
 today's date to a set of names, and mods declare which names they belong to. Nothing in it
@@ -38,8 +38,9 @@ it brings a season, that season is the base period while it lasts. See
 place set in `configure.bat` - Chornobyl unless you pick another - and
 three kinds of day are added to the list when they happen: `freezing` (the low is 0°C or
 below), `thaw` (it freezes overnight and climbs above 0°C by afternoon) and `heat` (the
-high reaches 28°C). Without `play.bat`, or without an internet connection, none of them is
-on.
+high reaches 28°C). A launch without a connection uses the forecast the last fetch kept, 16
+days of it; past that, none of them is on. None is on with the calendar on the game's clock
+either, since the real weather is of another day.
 
 A date therefore resolves to a **list**: the base period, then every season of your own,
 spell, event and kind of weather covering it.
@@ -148,8 +149,9 @@ runs past midnight on Sunday keeps it until the next launch.
 **An anniversary.** The Chornobyl disaster was April 26th. A one-day event can swap in a
 loading screen set, an ambient track, or a spawn table.
 
-**Layering two events.** They stack. December 25th inside a `twelvetide` window that also
-covers it resolves to three names, and every mod on for any of them is switched on.
+**Layering two events.** They stack. December 26th falls in both `christmas` and
+`twelvetide` above, so it resolves to three names with the season's, and every mod on for
+any of them is switched on.
 
 **Stretching a season.** If you want a longer autumn, do not fight the shipped table — add
 a base period. `PERIODS` entries sit in the same partition as the seasons and are sorted
@@ -224,12 +226,13 @@ a Wormhole season mod is asked about against the summer mods under it.
 The model above invites all of these.
 
 - **No moveable feasts.** Easter moves; a fixed window cannot follow it.
-- **No MCM page for events.** The per-mod checkboxes in MCM are grouped by base period,
-  because that is what has a page. A mod on for an event is switched by the calendar and can
-  be held back with the global texture switch, but not on its own.
-- **Nothing reacts mid-session.** Everything here is decided before the game starts, for
-  the reason in the README: X-Ray mounts the virtual file system once. A date that rolls
-  over while you play takes effect at the next launch.
+- **No MCM checkbox for an event's mods.** The per-mod checkboxes in MCM are grouped by
+  season, because that is what has a page. A mod on for an event is switched by the calendar
+  and can be held back with the global texture switch, but not on its own.
+- **No mod switches mid-session.** `play.bat` decides before the game starts, since the game
+  keeps the textures it loads for the whole session (the README's
+  [Why a launcher](../README.md#why-a-launcher)). A date that rolls over while you play
+  switches mods at the next launch.
 - **One base period at a time.** Base periods partition the year by design. If you want two
   things true at once, one of them is an event, a season of your own or a spell.
 - **Seasons of your own and spells aren't on the dial.** The dial and MCM's season pages

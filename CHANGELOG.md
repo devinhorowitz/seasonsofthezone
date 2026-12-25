@@ -1048,7 +1048,7 @@ Fixes from a top-down bug sweep.
   - Anniversary lines count the years in-world, from the in-game year and the year each
     game is set in. A fresh save hears "6 years since Operation Fairway." Heart of
     Chornobyl is set after Anomaly's start date, so its lines carry no count.
-  - Six MCM switches, all on by default.
+  - Five MCM switches, all on by default.
 - The extra artifacts use Dynamic Anomalies Overhaul's own spawner and persist in the save
   like any spawned artifact.
 - **The calendar is open.** `PERIODS` adds base periods alongside the five seasons, and

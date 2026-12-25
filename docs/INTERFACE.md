@@ -1,11 +1,18 @@
 # The interface
 
-Two surfaces. **MCM → Seasons of the Zone** is where the mod is configured: seven pages in
-MCM's second column, Main and then one per season — Spring, Summer, Autumn, Winter, Deep
-winter, Late winter. A calendar of your own, from `configure.bat`, leaves out the pages
-of the seasons it turns off, and names of your own for the seasons title the pages and
-fill the Season list. The **Seasons** app in the PDA is where it is read: one app with two faces, **The
-Year** and **Forecast**. There is no HUD element and no pop-up.
+The mod shows itself in two places:
+
+- **MCM → Seasons of the Zone** is where it is configured: seven pages in MCM's second
+  column, Main and then one per season — Spring, Summer, Autumn, Winter, Deep winter, Late
+  winter. A calendar of your own, from `configure.bat`, leaves out the pages of the seasons
+  it turns off, and names of your own for the seasons title the pages and fill the Season
+  list. Seasons, events, periods or spells of your own add
+  [one more page](#your-calendar).
+- **The Seasons app** in the PDA is where it is read: one app with two faces, **The Year**
+  and **Forecast**.
+
+There is no HUD element. The one thing drawn on the screen itself is a short line as the
+season shifts during play, and MCM can turn it off.
 
 ---
 
@@ -25,14 +32,17 @@ At the top, under the summary, two lines show what the PDA app needs:
   With Real Time Zone installed over the planner, the line names it: it sets the sky from the
   real weather, hour by hour. Red only if there's no weather manager at all.
 
+With Modded Exes older than 2026.6.21, a third line says so in red, and what `play.bat` does
+about it.
+
 Under them, **Open the Seasons app** sets a key that opens the app in a window of its own,
 outside the PDA. It is unset until you pick one; see [The Seasons app](#the-seasons-app).
 With Mod App Creator on Modded Exes, **Seasons tab in the PDA** picks between the app's own
 tab (on) and its tile in the launcher (off). It is off until you turn it on.
 
-The page opens with a short summary, today's date, and a dial of the year with the needle
-on the current day. Each wedge is sized by the season's real length: summer is a third of
-the year, autumn seven weeks.
+Next come today's date and a dial of the year, with the needle on the current day. Each
+wedge is sized by the season's real length: summer is a third of the year, autumn seven
+weeks.
 
 The dial's colors are each season's own color grade, so it also shows what the game is
 graded towards. It follows the calendar and ignores the pin below it. With a calendar of
@@ -68,16 +78,22 @@ Below the dial:
 ![Per-layer switches and the switches for launch](images/mcm-main-layers.png)
 
 Then one switch per layer — color and light, foliage, fog, wind, wetness — so a layer you
-would rather tune yourself can be switched off on its own. With Melancholy Weathers installed,
-one more comes before them: **The season's light over Melancholy's**, off by default. While it
-is off, the five do nothing. **The season's LUT** grades the frame with each season's LUT, once `play.bat` has built them from the ones set in
-`configure.bat`; off, each level keeps the game's own (see the README's
-[Optional: seasonal LUTs](../README.md#optional-seasonal-luts)). **Weather odds follow the
-season**, off by default, tips Atmospherics 2.69's odds for each sky by the season, or
-Melancholy's, blended across a turn: more clear days and thunderstorms in summer, more rain and fog in autumn,
-more overcast in the winters, more fog in the thaw. Your Atmospherics weights stay the base
-it tips. Melancholy plans each day at 04:00, so there it shows from the next day. The base
-game's weather has no odds to tip.
+would rather tune yourself can be switched off on its own. Around them:
+
+- **The season's light over Melancholy's** — before the five, only with Melancholy Weathers
+  installed, and off by default. While it is off, the five do nothing.
+- **The season's LUT** — grades the frame with each season's LUT, once `play.bat` has built
+  them from the ones set in `configure.bat`. Off, each level keeps the game's own. See the
+  README's [Optional: seasonal LUTs](../README.md#optional-seasonal-luts).
+- **Weather odds follow the season** — off by default. Tips Atmospherics 2.69's odds for each
+  sky by the season, or Melancholy's, blended across a turn: more clear days and
+  thunderstorms in summer, more rain and fog in autumn, more overcast in the winters, more
+  fog in the thaw. Your Atmospherics weights stay the base it tips. Melancholy plans each
+  day at 04:00, so there it shows from the next day. The base game's weather has no odds to
+  tip.
+- **INVERNO follows the season** — only with Project INVERNO installed, and on by default.
+  Its snow, its cold and its own season go by this mod's. See the README's
+  [seasonal snowfall](../README.md#optional-seasonal-snowfall).
 
 Below those are the three switches for what `play.bat` changes at launch, which can't
 change mid-session. **Swap textures with the season** is the master switch for seasonal
@@ -103,8 +119,9 @@ and December 14, Ukraine's Liquidators' Day. On these the Zone goes still.
 Four are **anniversaries** — the release dates of the mainline games: March 20, August 22,
 October 2 and November 20. These pull the other way, and the Zone gets loud.
 
-- **Anniversaries: PDA messages** — the same, opening with a line counting the years
-  since that game's story, on the in-game clock, so the count never goes stale.
+- **Anniversaries: PDA messages** — the same. Most openings count the years since that
+  game's story, on the in-game clock, so the count never goes stale. Heart of Chornobyl's
+  don't: its story is still ahead.
 - **Anniversaries: the Zone gets loud** — the weather is pushed to storms all day.
 - **Anniversaries: a crop of artefacts** — roughly zero to five on each level you
   visit that day, through Dynamic Anomalies Overhaul's own spawner. Lightly noticeable
@@ -116,27 +133,31 @@ Every transmission is signed and carries that speaker's portrait — Barman, Sid
 Owl, Beard, Sakharov, Forester, Nimble, or an unnamed guide — so the day arrives as people
 talking rather than as the game narrating.
 
-Last come the PDA message settings. **PDA notifications** turns every message the mod sends
-to your PDA off, or on again, whatever the settings for each kind say; the **Silence** button
-in the Seasons app is the same setting. A message sent while they are off is dropped, not
-held for later. Then come the report on loading in and how long after loading it comes, and
-**PDA messages as the season turns in play**. While you play, the day the seasons
-run on can move on, always on the game's clock and past midnight on the real one; with this
-on, your PDA says when the next season draws near and when it comes. With texture swapping
-on, the second message adds that the ground follows at the next launch through `play.bat`.
-A pinned or rolled season, or one a spell brings, has no turn to tell of. With the dice on,
-the report on loading in never says when the next season begins: the next launch rolls
-again.
+Last come the message settings:
 
-**PDA messages as the weather turns** is off as it ships. With it on, your PDA says when the
-sky changes while you play: rain setting in, a storm breaking, easing or passing, the rain
-stopping and the sky clearing, fog rolling in. Skies are named as on the Forecast page, so in the
-winters it is snow, a snowstorm, sleet or a sleet storm, rain turning to sleet or snow is told
-as one turning into the other, and a change the page wouldn't show,
-cloud to a rain with its rain taken out, says nothing. A new sky is told once it has held for
-two minutes, so a short pause in the rain says nothing. No message comes during an emission or
-a psi storm, underground, or for the weather a game loads under. Nothing appears on screen
-but the PDA message itself.
+- **PDA notifications** — turns every message the mod sends to your PDA off, or on again,
+  whatever the settings for each kind say. The **Silence** button in the Seasons app is the
+  same setting. A message sent while they are off is dropped, not held for later.
+- **Announce season changes** — the short line on the screen itself when the season shifts
+  during play. **PDA notifications** doesn't touch it.
+- **PDA report on loading in** and **PDA report delay (seconds)** — the season, the date and
+  when the next season begins, 12 seconds after loading unless you change it. With the dice
+  on, it says that they roll again at the next launch instead.
+- **PDA messages as the season turns in play** — while you play, the day the seasons run on
+  can move on, always on the game's clock and past midnight on the real one. Your PDA says
+  when the next season draws near and when it comes. With texture swapping on, the second
+  message adds that the ground follows at the next launch through `play.bat`. A pinned or
+  rolled season, or one a spell brings, has no turn to tell of.
+- **PDA messages as the weather turns** — off as it ships. With it on, your PDA says when the
+  sky changes while you play: rain setting in, a storm breaking, easing or passing, the rain
+  stopping and the sky clearing, fog rolling in.
+  - Skies are named as on the Forecast page, so in the winters it is snow, a snowstorm, sleet
+    or a sleet storm. Rain turning to sleet or snow is told as one turning into the other. A
+    change the page wouldn't show, cloud to a rain with its rain taken out, says nothing.
+  - A new sky is told once it has held for two minutes, so a short pause in the rain says
+    nothing.
+  - No message comes during an emission or a psi storm, underground, or for the weather a
+    game loads under.
 
 Every option has hover text.
 
@@ -200,7 +221,7 @@ accent bar. Open it whichever way you like:
 - **A tab of its own in the PDA,** on Modded Exes 2026.7.31 or later. It sits after the
   other tabs, in the bar's own look, and the bar scrolls once it is full. With the tab, the
   pages have no Back, and Escape works as on the PDA's other tabs.
-- **A tile in [Mod App Creator](https://www.moddb.com/mods/stalker-anomaly/addons/mod-app-creator)'s
+- **A tile in [Mod App Creator](https://www.moddb.com/mods/stalker-anomaly/addons/mod-app-creator-mac)'s
   launcher,** if you use that mod. The tile shows the season the world runs, which a pin, the
   dice or a spell can make another than the calendar's.
 - **A key** you set on MCM's Main page (**Open the Seasons app**). It opens the app in a
@@ -282,18 +303,17 @@ current weather. The needle twitches every few seconds to show it's a live readi
 under each rule. Warm hours are amber, cold hours blue.
 
 **Next 24 hours**, then **Tomorrow** — the coming changes with their times and chances, and
-the next day's observed range.
+the high and low forecast for the next day.
 
 ### How far ahead it can see
 
 It depends on the weather scheduler, which MCM's Main page names.
 
-**The base game's**, which GAMMA uses, knows the current sky and roughly when it will change,
-but picks the next sky
-at random when the change happens. The page shows the current sky, the window for the
-change, and under **Next sky** the chance of rain or storm, overcast or fog, and clear or
-partly cloudy. Those odds are exact, taken from the scheduler's own list. The ribbon fades
-out after the window.
+**The base game's**, which GAMMA uses, knows the current sky and roughly when it will
+change, but picks the next sky at random when the change happens. The page shows the current
+sky, the window for the change, and under **Next sky** the chance of rain or storm, overcast
+or fog, and clear or partly cloudy. Those odds are exact, taken from the scheduler's own
+list. The ribbon fades out after the window.
 
 **Atmospherics 2.69's day planner**, installed separately, plans the whole day. The page
 forecasts it the way a forecaster would: times are rounded and can be off by an hour or two
@@ -312,11 +332,16 @@ what the air has at 14:00 today at Chornobyl, or at a place picked on `configure
 Weather step, and the sky in the game doesn't move it. See [API.md](API.md#temperature) for
 details.
 
-The source line under it says which: *Live from Chornobyl - weather data by
-Open-Meteo.com*, or, without a reading, *No station data*, modeled on the place's own
-climate; there a storm does read colder than clear sky. A small marker beside it pulses when
-the reading is live and stays dark when it's modeled. The °C/°F button and the MCM option are
-the same setting.
+The source line under it says which:
+
+- *Live from Chornobyl - weather data by Open-Meteo.com*;
+- *Chornobyl's forecast from* a date, when `play.bat` hasn't run since and the day comes from
+  the forecast it kept;
+- *No station data*, when there is no reading and the day is modeled on the place's own
+  climate. There a storm does read colder than clear sky.
+
+A small marker beside it pulses when the reading is live and stays dark when it's modeled. The
+°C/°F button and the MCM option are the same setting.
 
 ### The ecologist forecast
 

@@ -43,7 +43,7 @@ The setup goes in steps, and nothing is written until the Review step's **Save**
    author posted goes to its `gamedata\textures\ccon`, say. Archives in your GAMMA and
    downloads folders whose names say a season are listed on the step, with an Install
    button. MO2's mod list isn't touched: MO2 finds the new folder by itself, and `play.bat`
-   puts it in the list just above the mod it wins over.
+   puts it in the list so that it wins over the mod it is set to.
 
    When a seasonal mod ships files that another seasonal mod on at the same time ships
    too - a recolor and the set it recolors - the setup asks whose the game should use,
@@ -87,14 +87,15 @@ py _tools\season.py status                 # today's season, what is staged, wha
 py _tools\season.py apply                  # stage it (what play.bat runs)
 py _tools\season.py apply --dry-run        # report what would change
 py _tools\season.py apply --season winter  # stage a season other than today's
-py _tools\season.py apply --no-textures    # the seasonal atmosphere only, this run
+py _tools\season.py apply --no-textures    # seasonal mods off, texture sets as they are
 py _tools\season.py whowins <gamedata path> --for "<your mod>"
 py _tools\season.py dial                   # hand the calendar and names to the game
 ```
 
 `status` changes nothing. `apply` does nothing when the staged season already matches the
-date. `--mapping met` uses Ukraine's meteorological calendar (round month starts) for one
-run; `CALENDAR` is the lasting way to change the dates.
+date. `--no-textures` is for that run only, and so is `--mapping met`, which uses Ukraine's
+meteorological calendar (round month starts); `CALENDAR` is the lasting way to change the
+dates, and with one set `--mapping` is ignored.
 
 `configure.bat`, as commands (`py _tools\configure.py --help` lists them all):
 
@@ -137,6 +138,11 @@ py _tools\configure.py place --reset                  # Chornobyl again
 py _tools\configure.py lut                            # each season's LUT, and the LUTs found
 py _tools\configure.py lut winter Iris 60             # 60% of the way to Iris
 py _tools\configure.py lut winter --off
+py _tools\configure.py accents on                     # Seasons' own color accents; or off
+py _tools\configure.py sound                          # the soundscape's source, and the others
+py _tools\configure.py sound "<mod>"                  # take it from that mod; --off for none
+py _tools\configure.py rain --build                   # no rain in the winters; --off undoes it
+py _tools\configure.py inverno --install              # unpack INVERNO into its three mods
 py _tools\configure.py order                          # whether play.bat moves seasonal mods
 py _tools\configure.py order keep                     # keep your load order as it is
 py _tools\configure.py preset                         # the presets there are
@@ -149,10 +155,9 @@ py _tools\configure.py preset save "Mine" [--about "..."] [--parts calendar mods
 checked against MO2's mod list, with suggestions for a near miss; a name with a space goes
 in quotes. `--when` takes seasons as MCM shows them, your own names for them, or as the
 config spells them, and any season of your own, spell, event, period or kind of weather.
-Without `--above`, the mod
-it wins over is the highest enabled mod that ships any of the same files; when another
-seasonal mod on in the same season shares files, `add` names it and leaves the choice to
-you.
+Without `--above`, the mod it wins over is the enabled mod with the highest priority that
+ships any of the same files; when another seasonal mod on in the same season shares files,
+`add` names it and leaves the choice to you.
 
 Every save checks the result with `season.py`'s own rules first, keeps the previous file
 as `seasons_config.py.bak`, and rewrites only the entries that changed, so comments and
@@ -367,9 +372,9 @@ py _tools\season.py whowins textures/map/map_escape.dds --for "Winter PDA Maps (
   In the config:  "above": "358- Global Map Rework - DeadEnvoy"   (in configure.bat: its Wins over box)
 ```
 
-`--for` keeps your mod out of the answer. Without it, the top enabled mod is named, and
-the one under it too, in case the top one is yours: MO2 puts a fresh install at the top.
-If no mod ships the file, any position works.
+`--for` keeps your mod out of the answer. Without it, the first enabled mod in the answer is
+named, and the next one too, in case the first is yours: MO2 gives a mod you've just
+installed the highest priority. If no mod ships the file, any position works.
 
 Placement is checked on every run. If the mod it wins over is no longer in MO2's mod list
 (GAMMA renumbers folders between versions), that entry is skipped with a warning and the
@@ -456,7 +461,7 @@ SOUND_SRC = "304- Dark Signal Weather and Ambiance Audio - Shrike"
 
 Name the mod that wins your `configs/environment/ambients/presets/` files (several
 soundscape mods ship the same presets). `py _tools\configure.py sound` lists the enabled
-mods that have them, highest in MO2 first, and `configure.py sound "<mod>"` sets this line
+mods that have them, highest priority first, and `configure.py sound "<mod>"` sets this line
 for you; `sound --off` sets it to `None`. In `configure.bat`, the list beside **Ambient
 sound follows the season** does the same, and the box turns it off; off, the next launch
 removes the generated set and disables it in MO2. `season.py` generates a `Seasonal
@@ -485,13 +490,13 @@ stay. A name a pack doesn't use cuts nothing in it.
 The generated files record the source and the channels they were cut with, so changing
 either rebuilds them at the next launch rather than waiting for the season to turn.
 
-A soundscape pack installed above the source wins its files back, since the generated mod
-sits directly above the source: the seasons then stop reaching those places, which shows
-nowhere in the game. `season.py status` names such a pack, how many of the files it wins,
-and how to make it the source: in `configure.bat`, or with `configure.py sound`.
+A soundscape pack that wins over the source takes its files back, since the generated mod's
+priority is just above the source's: the seasons then stop reaching those places, which
+shows nowhere in the game. `season.py status` names such a pack, how many of the files it
+wins, and how to make it the source: in `configure.bat`, or with `configure.py sound`.
 `configure.bat` says so under the list too.
 
-The generated mod is placed just above `SOUND_SRC` and follows the MCM switch; you do not
+The generated mod is placed to win over `SOUND_SRC` and follows the MCM switch; you do not
 touch it in MO2. If you disable the source mod, the generated presets are removed at the
 next launch. Leave `SOUND_SRC = None` to skip the layer.
 
@@ -508,10 +513,10 @@ py _tools\configure.py rain --off     # take it off the calendar, and disable it
 A weather's rain is its `rain_density`, set hour by hour in its file under
 `configs/environment/weathers/`. It makes the engine draw rain, play its sound and wet the
 ground, and no script can change it, so the snowfall layer snows into rain. `rain --build`
-makes a mod, `No Rain in Winter (seasonal)`, of copies of every installed weather that
-rains at any hour, each from the mod MO2 takes it from, with every `rain_density` set to 0
-and nothing else changed. It goes into `TOGGLE_MODS` for winter and deep winter, above the
-highest mod with a weather it copies. Late winter, the thaw, keeps its rain; `add` changes
+makes a mod, `No Rain in Winter (seasonal)`, of copies of every installed weather that rains
+at any hour, each from the mod MO2 takes it from, with every `rain_density` set to 0 and
+nothing else changed. It goes into `TOGGLE_MODS` for winter and deep winter, winning over
+every mod with a weather it copies. Late winter, the thaw, keeps its rain; `add` changes
 when it is on, as for any seasonal mod, and a later `rain --build` keeps that.
 
 `configure.bat`'s Seasonal mods step has the same switch, **Snow, not rain**, under *Rain in
@@ -523,12 +528,13 @@ calendar and is disabled in MO2; with MO2 open, which would write its list over 
 
 Each copy's first line names the mod it came from and that file's SHA-256. When one of them
 changes, as an Atmospherics update changes them, or a weather pack is added or disabled,
-`play.bat` makes the mod again before switching it, and `season.py status` says it is out
-of date. A pack added above the mods it copies is won over from the next launch, with a
-line saying to run `rain --build` to keep it so. A weather in MO2's overwrite folder wins
-over every mod and rains all the same; `rain` says so. Melancholy Weathers' weathers are left
-out, since its license allows no changed copies, and `rain` says that too. DLTX can't do this: the game loads
-every `.ltx` in the weathers folder as a weather of its own.
+`play.bat` makes the mod again before switching it, and `season.py status` says it is out of
+date. A pack added that wins over the mods it copies is won over in turn from the next
+launch, with a line saying to run `rain --build` to keep it so. A weather in MO2's overwrite
+folder wins over every mod and rains all the same; `rain` says so. Melancholy Weathers'
+weathers are left out, since its license allows no changed copies, and `rain` says that too.
+DLTX can't do this: the game loads every `.ltx` in the weathers folder as a weather of its
+own.
 
 **Rain for gameplay (2.7.1).** Scripts read the rain with `level.rain_factor()`, and with the
 rain taken out it reads 0. So each copy keeps what it had, as `sotz_rain_density` on the line
@@ -626,8 +632,11 @@ comes after its last runs across the new year.
 off takes it off every mod on in it; a mod on in nothing else comes off the calendar, and
 the window asks first.
 
-![The Seasons step, further down: seasons of your own, and spells, each with Change and Remove](images/configure-own-seasons.png) Renaming one renames it for its mods too. They are not on the dial
-or the MCM pages, and `status` names the ones on today on its `also today` line.
+Renaming one renames it for its mods too. They are not on the dial or the MCM season pages;
+MCM's Your calendar page has a switch for each one's PDA message. `status` names the ones on
+today on its `also today` line.
+
+![The Seasons step, further down: seasons of your own, and spells, each with Change and Remove](images/configure-own-seasons.png)
 
 ---
 
@@ -660,9 +669,9 @@ come on whether it brings a season or not.
 
 The Seasons step's **Add a spell...** shows how often a spell comes on average as you set
 it - 3% a day in Polesia's summer is about 3 a year - and `configure.py spell` lists each
-one that way.
+one that way. `status` shows a spell on today on its `season` line.
 
-![A spell: where it can start, the chance each day, how long it runs, and the season it brings](images/configure-spell.png) `status` shows a spell on today on its `season` line.
+![A spell: where it can start, the chance each day, how long it runs, and the season it brings](images/configure-spell.png)
 
 ---
 
@@ -917,26 +926,26 @@ again whenever an entry, a pack or the game's LUT changes:
   switched on;
 - `configs\seasons_lut.ltx`, which tells the game which LUT is which.
 
-The game's LUTs are those of the enabled mod highest in MO2 that has one, and the levels
-use the ones its `scripts\ssfx_lut.script` names. G.A.M.M.A.'s own Atmospherics has 17,
-saved as a PNG under the `.dds` name, and its levels use five: one outdoors, one
+The game's LUTs are those of the enabled mod with the highest priority that has one, and the
+levels use the ones its `scripts\ssfx_lut.script` names. G.A.M.M.A.'s own Atmospherics has
+17, saved as a PNG under the `.dds` name, and its levels use five: one outdoors, one
 underground, and one each for Limansk, the Hospital and the levels it doesn't list.
 Atmospherics 2.69 has one, for every level. Each mix adds a megabyte to the atlas.
 
-`Seasonal LUT` goes just above that mod, on, and the `LUTs` line of the report names each
-season's LUT, and says when it is to be built. Nothing is built while MO2 or the game
-runs. With no entries, or with a `!` line naming a pack that is gone, the mod is turned
-off at the next launch, and an `ssfx_lut` left in `user.ltx` on a group the game's atlas
-lacks is put back on its first.
+`Seasonal LUT` is placed to win over that mod, on, and the `LUTs` line of the report names
+each season's LUT, and says when it is to be built. Nothing is built while MO2 or the game
+runs. With no entries, or with a `!` line naming a pack that is gone, the mod is turned off
+at the next launch, and an `ssfx_lut` left in `user.ltx` on a group the game's atlas lacks
+is put back on its first.
 
 In the game, `sotz_lut.script` reads the level's own LUT from `ssfx_lut` a second after
 Atmospherics sets it as the level loads, and sets the season's mix of it, crossfading
 between the blend's two heaviest seasons across a turn, as the other layers do. A season
 with no LUT keeps the level's, and the intensity stays as Atmospherics has it. **The
 season's LUT** on MCM's Main page, off, holds each level's own. A LUT mod you install
-becomes the game's LUT at the next launch: the seasons are built on it, and `Seasonal
-LUT` moves above it. Melancholy Weathers' LUT is the exception. Its license allows no changed
-copies, so while it is the game's, `Seasonal LUT` stays off and the report says why.
+becomes the game's LUT at the next launch: the seasons are built on it, and `Seasonal LUT`
+is moved to win over it. Melancholy Weathers' LUT is the exception. Its license allows no
+changed copies, so while it is the game's, `Seasonal LUT` stays off and the report says why.
 
 ## `SEASON_ACCENTS`
 
@@ -1065,10 +1074,10 @@ the top of its window. The usual mistakes:
 **The seasons' LUTs don't show.** Check **The season's LUT** on MCM's Main page, and the
 `LUTs` line of `play.bat`'s report: a `!` line under it says what stopped the build. In
 the log, `[seasons] lut:` lines name each change. `[seasons] ! lut: another LUT mod's
-files win` means a mod above `Seasonal LUT` has the LUT's files: start the game with
-`play.bat`, which builds on a LUT mod you installed and moves `Seasonal LUT` above it. A
-mod with only the LUT shader header, `shaders\r3\settings_screenspace_LUT.h`, goes below
-Atmospherics.
+files win` means another mod wins the LUT's files from `Seasonal LUT`: start the game with
+`play.bat`, which builds on a LUT mod you installed and moves `Seasonal LUT` to win over it.
+A mod with only the LUT shader header, `shaders\r3\settings_screenspace_LUT.h`, has to lose
+to Atmospherics: put it above Atmospherics in MO2's left pane.
 
 **A black or rainbow screen after the LUTs changed.** The game's shader cache still holds
 shaders made for the old LUT header. Modded Exes 2026.6.21 and later notice and rebuild

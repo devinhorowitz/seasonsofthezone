@@ -79,6 +79,7 @@ high and low were modeled.
 | `source` | `observed` when a station reading was used, `model` when climate normals were |
 | `date` | the day the reading is for, `YYYY-MM-DD`; nil when modeled |
 | `fetched` | the day `play.bat` fetched it (2.0.0): `date` itself, or earlier when the day comes from the forecast it kept |
+| `real_cycle` | the day's real sky, as a cycle name (`snow` among them); nil when modeled |
 | `place` | where the reading is from; modeled, whose climate the model is. nil for the built-in Chornobyl normals. Since 2.0.0 it can be a place the player picked, not only Chornobyl. |
 
 With no level loaded, `hour` is 12 and `cycle` is `nil`.
@@ -91,13 +92,13 @@ mid-afternoon, the rise compressed against the fall.
 ### The hooks
 
 Temperature drives nothing in Anomaly, which is exactly what makes it useful to hang a mod
-off - it is a free signal with no existing behaviour to fight.
+off - it is a free signal with no existing behavior to fight.
 
 | field | meaning |
 |---|---|
 | `band` | `freezing` / `cold` / `mild` / `warm` / `hot`, for *now* |
-| `freezing` | below zero at this moment |
-| `frost` | the day dips below zero at some point |
+| `freezing` | at or below zero at this moment |
+| `frost` | the day's low is at or below zero |
 | `thaw` | it froze **and** will rise above zero again |
 
 `thaw` is the pair, not the freeze: a melt effect wants the day that goes under and comes
@@ -116,6 +117,16 @@ high  31.0  low  19.0  ->  ['autumn', 'heat']
 
 Every flag is decided in **Celsius before any unit conversion**: zero is a property of
 water, not of the unit being read.
+
+## `tomorrow()`
+
+```lua
+{ date = "2026-10-22", high = 9, low = -1, cycle = "rain", unit = "C", frost = true }
+```
+
+The real forecast for tomorrow: its date, high and low, sky, and whether the low is at or
+below zero. `nil` when the fetched forecast doesn't reach it, and with MCM's calendar on the
+game's clock, since the forecast is of the real date. There is no modeled tomorrow.
 
 ## `climate(month, day)`
 
