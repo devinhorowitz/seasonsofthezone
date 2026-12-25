@@ -956,6 +956,32 @@ def t_backups_the_tool_points_to_are_not_overwritten():
 
 
 @case
+def t_a_preset_saved_again_on_a_full_disk_is_the_old_one():
+    """Saved over a preset of its name, a write that failed left the file empty."""
+    import config_edit as ce
+    old = ce.PRESETS, ce.season.replace_file
+    with tempfile.TemporaryDirectory() as d:
+        ce.PRESETS = d
+
+        def full(path, data):
+            raise OSError(28, "No space left on device")
+        try:
+            path = ce.write_preset("Mine", "my year", {"seasons_of_the_zone_preset": 1})
+            before = open(path, "rb").read()
+            assert before.endswith(b"}\n") and b"\r" not in before, before
+            ce.season.replace_file = full
+            try:
+                ce.write_preset("Mine", "another", {"seasons_of_the_zone_preset": 1})
+                raise AssertionError("written past season.replace_file")
+            except OSError:
+                pass
+            assert open(path, "rb").read() == before and os.listdir(d) == ["Mine.json"]
+        finally:
+            ce.PRESETS, ce.season.replace_file = old
+    return "the preset as it was"
+
+
+@case
 def t_a_read_only_config_is_a_message():
     import stat
     with tempfile.TemporaryDirectory() as d:

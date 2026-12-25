@@ -54,7 +54,9 @@ def is_set_up(cal):
     """Is there a setup to sum up? A first run - no file, or one with nothing in it - opens
     to the steps instead."""
     return bool(cal.toggle or cal.layout or cal.sound_src or cal.events or cal.periods
-                or cal.own or cal.spells or cal.custom() or cal.names or cal.place)
+                or cal.own or cal.spells or cal.custom() or cal.names or cal.place
+                or cal.mcm or cal.luts or cal.accents is not None
+                or cal.keep_order is not None)
 
 
 def preset_from_data(data):
@@ -134,7 +136,7 @@ def on_today(cal, prefs=None):
     prefs = season.read_prefs() if prefs is None else prefs
     # the real date, or the Zone's when MCM's calendar runs on the game's clock
     today = season.clock_today(prefs)[0]
-    now = season_on(today, cal.dates)
+    now = cal.base(today) or season_on(today, cal.dates)     # a period of their own, or a season
     pinned = prefs["mode"] if prefs["mode"] in cal.dates else None
     names = ({e for e, spec in cal.events.items() if season.event_on(today, spec)}
              | {o for o, win in cal.own.items() if season._in_window(today, *win)})

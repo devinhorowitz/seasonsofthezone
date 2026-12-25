@@ -100,6 +100,32 @@ def t_play_bat_sets_each_option_and_leaves_the_rest_of_the_file_be():
 
 
 @case
+def t_a_read_only_store_is_left_as_it_is():
+    """With axr_options.ltx read-only, play.bat stopped with "Access is denied" after it had
+    switched the season's mods, and the grass and all after it waited. It is left as it is,
+    said, and the launch goes on; the dice say they weren't saved."""
+    config = 'MCM_SETTINGS = {"cold_system/winter": {%r: True, "else": False}}\n' % HERE_NOW
+    with tempfile.TemporaryDirectory() as d:
+        tc.install(d, config=config)
+        tc.with_mod(d)
+        p = store(d)
+        before = open(p, "rb").read()
+        os.chmod(p, 0o444)
+        try:
+            rc, out = tc.run(d, "apply", tool="season.py")
+            assert rc == 0 and "axr_options.ltx, where MCM" in out and "Stopped" not in out, out
+            assert "false -> true" not in out, out
+            rc, dice = tc.run(d, "dice", "on")
+            assert "Not saved: axr_options.ltx" in dice, dice
+            assert open(p, "rb").read() == before, "the store was changed"
+        finally:
+            os.chmod(p, 0o666)
+        rc, out = tc.run(d, "apply", tool="season.py")
+        assert rc == 0 and "false -> true" in out, out
+    return "said, left as it is, and set once it can be"
+
+
+@case
 def t_a_store_left_in_the_game_folder_is_the_one_set():
     """With none in overwrite/ and no mod shipping one, the file a start without MO2 left in
     the game's own gamedata/ is MCM's: apply sets the line there and keeps the rest, rather

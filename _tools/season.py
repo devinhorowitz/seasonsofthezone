@@ -624,6 +624,18 @@ def _is_day(md, leap=False):
     return 1 <= m <= 12 and 1 <= d <= (29 if (m == 2 and leap) else MONTH_DAYS[m - 1])
 
 
+def _odd_quote(text):
+    """Whether `text` holds a " without its pair. The engine's reader of the files play.bat
+    writes takes it as the start of a text and reads on for its end, over the lines after it,
+    and stops the game when none comes in 4 KB (CInifile::LTXLoad)."""
+    return text.count('"') % 2 == 1
+
+
+def _odd_quote_words():
+    return _("the name has a \" without its pair, which stops the game as it starts. Take it "
+             "out, or add the other.")
+
+
 def _folder_problem(name):
     """Why `name` cannot be a mod folder as MO2 lists it, as a sentence, or None."""
     if not isinstance(name, str):
@@ -1011,6 +1023,9 @@ def _mcm_value_problem(name, v):
         return None if v == v and abs(v) != float("inf") else (
             _("the value for %s isn't a number MCM can hold.") % _q(name))
     if isinstance(v, str):
+        if _odd_quote(v):
+            return _("the value for %s has a \" without its pair, which stops the game as it "
+                     "starts.") % _q(name)
         if (not v.strip() or v != v.strip() or any(ord(c) < 32 for c in v)
                 or any(c in v for c in ";[]") or not _cp1251(v)):
             return (_("the value for %s can't be empty, start or end with a space, or hold "
@@ -1135,6 +1150,13 @@ def mcm_changes(values, path=None):
     saved = mcm_saved(path)
     return [(k, saved.get(k), mcm_text(v)) for k, v in values.items()
             if saved.get(k) != mcm_text(v)]
+
+
+def mcm_read_only(path=None):
+    """Whether MCM's store is there and read-only. Writing it anyway stopped play.bat halfway,
+    the season's mods switched and nothing after them done."""
+    path = _axr_options() if path is None else path
+    return bool(path) and not os.access(path, os.W_OK)
 
 
 def write_mcm(values, path=None):
@@ -1397,9 +1419,13 @@ def send_grass(plan):
         if user_ltx_read_only(plan["path"]):
             return None
         change = (mcm_text(plan["now"]), write_console(plan["path"], GRASS_CMD, plan["want"]))
-    os.makedirs(os.path.dirname(GRASS_STATE), exist_ok=True)
-    io.open(GRASS_STATE, "w", encoding="utf-8").write(json.dumps(
-        {"own": plan["own"], "wrote": plan["want"]}))
+    # The player's own value is only here once the grass is thinned. So the file is never
+    # opened over itself, where a write cut short would leave it empty and the thinned grass
+    # taken for theirs, and not written at all when it says this already.
+    state = {"own": plan["own"], "wrote": plan["want"]}
+    if grass_state() != state:
+        os.makedirs(os.path.dirname(GRASS_STATE), exist_ok=True)
+        replace_file(GRASS_STATE, json.dumps(state).encode("utf-8"))
     return change
 
 
@@ -1675,6 +1701,8 @@ def place_problems(place):
                                   "most": PLACE_CHARS})
     elif any(ord(c) < 32 for c in name) or any(c in name for c in ";[]="):
         out.append("WEATHER_PLACE: " + _("the name can't contain ; [ ] = or a line break."))
+    elif _odd_quote(name):
+        out.append("WEATHER_PLACE: " + _odd_quote_words())
     v = place.get("lat")
     if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or not -90 <= v <= 90:
         # translators: %s is lat, as the config spells it
@@ -1713,6 +1741,8 @@ def names_problems(names):
                 % {"name": name.strip(), "n": len(name.strip()), "most": NAME_CHARS})
         elif any(ord(c) < 32 for c in name) or any(c in name for c in ";[]"):
             out.append(where + ": " + _("the name can't contain ; [ ] or a line break."))
+        elif _odd_quote(name):
+            out.append(where + ": " + _odd_quote_words())
         else:
             try:
                 name.encode("cp1251")
@@ -4330,6 +4360,8 @@ def own_problems(own, periods=(), events=(), names=None):
               or any(c in name for c in ",;[]=")):
             # season_mods.ltx lists a mod's seasons with commas, in an ini file
             out.append(where + ": " + _("the name can't contain , ; [ ] = or a line break."))
+        elif _odd_quote(name):
+            out.append(where + ": " + _odd_quote_words())
         elif not _cp1251(name):
             out.append(where + ": " + _("the name has letters the game can't show. Use "
                                         "English or Cyrillic letters."))
@@ -4399,6 +4431,8 @@ def spell_problems(spells, on=SEASONS, own=(), periods=(), events=(), names=None
         elif (any(ord(c) < 32 or ord(c) == 127 for c in name)
               or any(c in name for c in ",;[]=")):
             out.append(where + ": " + _("the name can't contain , ; [ ] = or a line break."))
+        elif _odd_quote(name):
+            out.append(where + ": " + _odd_quote_words())
         elif not _cp1251(name):
             out.append(where + ": " + _("the name has letters the game can't show. Use "
                                         "English or Cyrillic letters."))
@@ -7320,6 +7354,11 @@ def main():
             if game:
                 print("  - " + _("The MCM settings wait for the next launch: %s is running, "
                                  "and would save its own over them.") % _and(game))
+                return []
+            if mcm_read_only():
+                print("  - " + _("axr_options.ltx, where MCM keeps its settings, is read-only, "
+                                 "so play.bat leaves it as it is: the MCM settings stay as "
+                                 "they are."))
                 return []
             changes = write_mcm(mcm_want)
             for key, was, now in changes:

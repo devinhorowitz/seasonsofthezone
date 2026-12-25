@@ -125,6 +125,32 @@ def t_a_config_that_imports_something_missing_is_not_ignored():
 
 
 @case
+def t_a_quote_without_its_pair_is_refused_wherever_the_game_reads_it():
+    """The engine's ini reader takes a " as the start of a text and reads on for its end, and
+    stops the game when it finds none (CInifile::LTXLoad): a season called 'The 5" Freeze'
+    was written to season_mods.ltx, and the game didn't start. One with its pair is fine."""
+    import fetch_weather
+    import season
+    bad, good = 'The 5" Freeze', 'The "Big" Freeze'
+    checks = {
+        "NAMES": lambda n: season.names_problems({"winter": n}),
+        "OWN_SEASONS": lambda n: season.own_problems({n: ((8, 1), (8, 31))}, {}, {}, {}),
+        "SPELLS": lambda n: season.spell_problems(
+            {n: {"in": ("summer",), "chance": 3, "days": (1, 2), "as": "winter"}},
+            list(season.SEASONS), {}, {}, {}, {}),
+        "WEATHER_PLACE": lambda n: season.place_problems({"name": n, "lat": 50.0, "lon": 30.0}),
+        "MCM_SETTINGS": lambda n: season.mcm_problems(
+            {"a_mod/name": {"winter": n, "else": "off"}}, ["winter"]),
+    }
+    for table, check in sorted(checks.items()):
+        got = check(bad)
+        assert len(got) == 1 and "without its pair" in got[0], (table, got)
+        assert check(good) == [], (table, check(good))
+    assert fetch_weather.shown_name('Bob"s dacha') == "Bob s dacha"
+    return "%s: an unpaired quote named, a pair let through" % ", ".join(sorted(checks))
+
+
+@case
 def t_a_good_config_and_no_config_both_run():
     rc, out, who = status(GOOD)
     assert rc == 0 and "needs fixing" not in out, out

@@ -199,7 +199,7 @@ def shown_name(name):
         except UnicodeEncodeError:
             out.append(PLAIN.get(ch) or unicodedata.normalize("NFKD", ch).encode(
                 "ascii", "ignore").decode())
-    text = " ".join(re.sub(r"[;\[\]=_]", " ", "".join(out)).split())
+    text = " ".join(re.sub(r"[;\[\]=_\"]", " ", "".join(out)).split())
     return text[:PLACE_CHARS].strip() or "?"
 
 

@@ -249,6 +249,10 @@ msgid "Nothing has been changed."
 msgstr "Ничего не изменено."
 
 #: season.py
+msgid "the name has a \" without its pair, which stops the game as it starts. Take it out, or add the other."
+msgstr "в названии есть кавычка \" без пары, и из-за неё игра не запустится. Уберите её или добавьте вторую."
+
+#: season.py
 msgid "that is not a name in quotes. Put the mod's folder name in quotes."
 msgstr "это не имя в кавычках. Укажите имя папки мода в кавычках."
 
@@ -509,6 +513,11 @@ msgstr "число от %(lo)s до %(hi)s."
 #, python-format
 msgid "the value for %s isn't a number MCM can hold."
 msgstr "значение для %s — число, которое MCM не может сохранить."
+
+#: season.py
+#, python-format
+msgid "the value for %s has a \" without its pair, which stops the game as it starts."
+msgstr "в значении для %s есть кавычка \" без пары, и из-за неё игра не запустится."
 
 #: season.py
 #, python-format
@@ -2363,6 +2372,10 @@ msgid "The MCM settings wait for the next launch: %s is running, and would save 
 msgstr "Настройки MCM подождут следующего запуска: сейчас работает %s, и игра сохранила бы поверх них свои."
 
 #: season.py
+msgid "axr_options.ltx, where MCM keeps its settings, is read-only, so play.bat leaves it as it is: the MCM settings stay as they are."
+msgstr "axr_options.ltx, где MCM хранит настройки, доступен только для чтения, поэтому play.bat оставляет его как есть: настройки MCM остаются прежними."
+
+#: season.py
 #, python-format
 msgid "%(was)s -> %(now)s"
 msgstr "%(was)s -> %(now)s"
@@ -3772,6 +3785,10 @@ msgstr "В файле MCM пока нет %(option)s, поэтому play.bat д
 #, python-format
 msgid "Not saved: %s is running, and would save its own MCM settings over the dice. Set them on the mod's MCM page instead, or close the game and save again."
 msgstr "Не сохранено: сейчас работает %s, и игра сохранила бы поверх костей свои настройки MCM. Задайте их на странице мода в MCM или закройте игру и сохраните снова."
+
+#: configure.py
+msgid "Not saved: axr_options.ltx, where MCM keeps its settings, is read-only. Take that off in its Properties, and save again."
+msgstr "Не сохранено: axr_options.ltx, где MCM хранит настройки, доступен только для чтения. Снимите этот атрибут в его свойствах и сохраните снова."
 
 #: configure.py
 #, python-format
@@ -5227,6 +5244,11 @@ msgstr "Календарь в seasons_config.py нельзя использов�
 #, python-format
 msgid "%s's name can't hold ; [ or ]."
 msgstr "%s: в названии не может быть ; [ или ]."
+
+#: configure.py
+#, python-format
+msgid "%s's name has a \" without its pair."
+msgstr "В названии «%s» есть кавычка \" без пары."
 
 #: configure.py
 #, python-format
