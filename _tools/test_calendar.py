@@ -1391,6 +1391,39 @@ GRADE = re.findall(r'\{name = "(\w+)",\s+layer = "grade"',
                            encoding="utf-8").read())
 
 
+@case
+def t_a_layer_switched_off_in_play_stays_off():
+    """SSS puts its own foliage values back as MCM's change is told, and this mod lets go of
+    them half a second later. Its 5 s look at what drifted could come due between the two, and
+    put the season's back for good: it waits for the change now."""
+    own, kept = "(0.1,0.1,0.1,0.1)", 0
+    for at in range(0, 5000, 100):                      # each moment of the 5 s
+        w = in_play()
+        season, later = w.console["ssfx_florafixes_1"], []
+        assert season != own, season
+        clock = {"t": 20000}
+        w.g.time_global = lambda: clock["t"]
+        w.g.CreateTimeEvent = lambda ev, act, delay, fn, *a: later.append(
+            (clock["t"] + delay * 1000, fn))
+
+        def run(ms):
+            for _ in range(ms // 100):
+                clock["t"] += 100
+                for e in [e for e in later if e[0] <= clock["t"]]:
+                    later.remove(e)
+                    e[1]()
+                w.update()
+        run(5000 + at)
+        w.mcm["seasons_zone/main/do_flora"] = False
+        w.console["ssfx_florafixes_1"] = own            # SSS's
+        w.option()
+        run(6000)
+        kept += w.console["ssfx_florafixes_1"] != own
+        w.console["ssfx_florafixes_1"] = season
+    assert kept == 0, "the season's foliage stayed on at %d moments of 50" % kept
+    return "foliage off at 50 moments of the 5 s: SSS's own values each time"
+
+
 class Played(object):
     """A game in play, from in_play()."""
 
@@ -1477,6 +1510,7 @@ def in_play(date=(2026, 10, 10), mcm=None, game=None, console=None, options=None
     w.play = play
     w.sleep = lambda to: clock_world(lua, g, game=to)
     w.option = lambda: hooks["on_option_change"]()
+    w.update = lambda: hooks["actor_on_update"]()
     return w
 
 

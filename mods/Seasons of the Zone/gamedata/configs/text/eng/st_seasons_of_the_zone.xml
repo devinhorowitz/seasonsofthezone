@@ -136,6 +136,7 @@
 	<string id="st_sotz_fc_warming"><text>$band, getting warmer</text></string>
 	<string id="st_sotz_fc_cooling"><text>$band, getting colder</text></string>
 	<string id="st_sotz_fc_no_reading"><text>no reading</text></string>
+	<string id="st_sotz_fc_off"><text>switched off</text></string>
 	<string id="st_sotz_fc_live"><text>Live from $place - weather data by Open-Meteo.com</text></string>
 	<string id="st_sotz_fc_kept"><text>$place's forecast from $date - weather data by Open-Meteo.com</text></string>
 	<string id="st_sotz_fc_chornobyl"><text>Chornobyl</text></string>

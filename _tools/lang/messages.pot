@@ -247,6 +247,10 @@ msgid "Nothing has been changed."
 msgstr ""
 
 #: season.py
+msgid "the name has a \" without its pair, which stops the game as it starts. Take it out, or add the other."
+msgstr ""
+
+#: season.py
 msgid "that is not a name in quotes. Put the mod's folder name in quotes."
 msgstr ""
 
@@ -505,6 +509,11 @@ msgstr ""
 #: season.py
 #, python-format
 msgid "the value for %s isn't a number MCM can hold."
+msgstr ""
+
+#: season.py
+#, python-format
+msgid "the value for %s has a \" without its pair, which stops the game as it starts."
 msgstr ""
 
 #: season.py
@@ -2303,6 +2312,10 @@ msgid "The MCM settings wait for the next launch: %s is running, and would save 
 msgstr ""
 
 #: season.py
+msgid "axr_options.ltx, where MCM keeps its settings, is read-only, so play.bat leaves it as it is: the MCM settings stay as they are."
+msgstr ""
+
+#: season.py
 #, python-format
 msgid "%(was)s -> %(now)s"
 msgstr ""
@@ -3680,6 +3693,10 @@ msgstr ""
 #: configure.py
 #, python-format
 msgid "Not saved: %s is running, and would save its own MCM settings over the dice. Set them on the mod's MCM page instead, or close the game and save again."
+msgstr ""
+
+#: configure.py
+msgid "Not saved: axr_options.ltx, where MCM keeps its settings, is read-only. Take that off in its Properties, and save again."
 msgstr ""
 
 #: configure.py
@@ -5107,6 +5124,11 @@ msgstr ""
 #: configure.py
 #, python-format
 msgid "%s's name can't hold ; [ or ]."
+msgstr ""
+
+#: configure.py
+#, python-format
+msgid "%s's name has a \" without its pair."
 msgstr ""
 
 #: configure.py

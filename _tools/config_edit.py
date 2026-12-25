@@ -1827,8 +1827,7 @@ def write_preset(name, about, data):
     data["about"] = about or ""
     os.makedirs(PRESETS, exist_ok=True)
     path = preset_path(name)
-    with io.open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(preset_json(data) + "\n")
+    season.replace_file(path, (preset_json(data) + "\n").encode("utf-8"))
     return path
 
 

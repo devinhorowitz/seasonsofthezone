@@ -5,6 +5,7 @@ and checks the file it saves the way the game reads it: season.py has to accept 
 
   python _tools/test_guide.py
 """
+import datetime
 import io
 import json
 import os
@@ -16,6 +17,8 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
+import config_edit as ce                                        # noqa: E402
+import guide                                                    # noqa: E402
 import test_configure as tc                                     # noqa: E402
 
 OFFLINE = dict(os.environ, SEASONS_OFFLINE="1")
@@ -292,6 +295,48 @@ print("ON", g.current())
         assert "STAYED seasons Fix the seasons first" in out, out
         assert "NAMED {'winter_snow': 'The Long Cold'} [] []" in out and "ON weather" in out, out
     return "a 9-day winter keeps the step, and the dial blank; fixed, and a name given, it goes on"
+
+
+@case
+def t_a_setup_of_the_look_or_of_mcm_alone_opens_to_the_summary():
+    """A config with only MCM settings, LUTs, accents or KEEP_ORDER in it opened to the first
+    run's steps, and Save at their end wrote it anew without them."""
+    alone = {"mcm": 'MCM_SETTINGS = {"cold_system/winter": {"winter": True, "else": False}}',
+             "luts": 'SEASON_LUTS = {"winter": ("Some LUT", "Warm", 40)}',
+             "accents": "SEASON_ACCENTS = True", "keep_order": "KEEP_ORDER = True"}
+    with tempfile.TemporaryDirectory() as d:
+        for part, line in sorted(alone.items()):
+            p = os.path.join(d, part + ".py")
+            io.open(p, "w", encoding="utf-8").write("TOGGLE_MODS = {}\n" + line + "\n")
+            cal = ce.Calendar(p)
+            assert not cal.error and not cal.problems, (part, cal.error, cal.problems)
+            assert guide.is_set_up(cal), "%s alone opens to the first run's steps" % part
+        io.open(p, "w", encoding="utf-8").write("TOGGLE_MODS = {}\n")
+        assert not guide.is_set_up(ce.Calendar(p)), "an empty config reads as set up"
+    return "%s: each opens to the summary" % ", ".join(sorted(alone))
+
+
+@case
+def t_a_period_of_ones_own_is_what_runs_today():
+    """PERIODS splits the year as the seasons do, and play.bat stages the period. The summary
+    named the season instead, and the mods of the season play.bat had switched off."""
+    today = datetime.date.today()
+    start = today - datetime.timedelta(days=1)
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "seasons_config.py")
+        io.open(p, "w", encoding="utf-8").write(
+            'PERIODS = {"mud_week": (%d, %d)}\nTOGGLE_MODS = {"Mud Pack": '
+            '{"when": ("mud_week",), "above": "Grass Compat"}}\n' % (start.month, start.day))
+        cal = ce.Calendar(p)
+        prefs = {"mode": "auto", "off": {}, "stage_textures": True}
+        kept, clock = guide.left_as_is, guide.season.clock_today
+        guide.left_as_is, guide.season.clock_today = (lambda c: []), (lambda p: (today, None))
+        try:
+            now, on, held, why = guide.on_today(cal, prefs)
+        finally:
+            guide.left_as_is, guide.season.clock_today = kept, clock
+    assert (now, on) == ("mud_week", ["Mud Pack"]), (now, on, held, why)
+    return "the period, with its mod on"
 
 
 @case

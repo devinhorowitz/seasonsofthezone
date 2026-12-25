@@ -1189,9 +1189,12 @@ function SeasonsForecast:Fill()
             local p = fc.tier == "exact" and (d.psi   and countdown(d.psi))
                                          or  bracket_text(d.psi_band_id)
             -- a colon, not padding: letterica is proportional, so spaces line nothing up
-            local none = sotz_text.text("st_sotz_fc_no_reading")
-            put(self.eco_l1, sotz_text.text("st_sotz_fc_emission", {when = e or none}))
-            put(self.eco_l2, sotz_text.text("st_sotz_fc_psi", {when = p or none}))
+            local function none(off)
+                return sotz_text.text(off and "st_sotz_fc_off" or "st_sotz_fc_no_reading")
+            end
+            put(self.eco_l1, sotz_text.text("st_sotz_fc_emission",
+                                            {when = e or none(d.surge_off)}))
+            put(self.eco_l2, sotz_text.text("st_sotz_fc_psi", {when = p or none(d.psi_off)}))
             -- At LIMITED the relays give a window and never the hour, and the panel says
             -- as much rather than leaving the vagueness looking like a fault.
             put(self.eco_l3, fc.tier == "coarse" and sotz_text.text("st_sotz_fc_rough")

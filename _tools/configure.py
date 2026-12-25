@@ -819,7 +819,11 @@ def write_dice(on, chance):
         return [_("Not saved: %s is running, and would save its own MCM settings over the "
                   "dice. Set them on the mod's MCM page instead, or close the game and save "
                   "again.") % season._and(game)], False
-    season.write_mcm({DICE_KEY: bool(on), DICE_CHANCE_KEY: int(chance)})
+    values = {DICE_KEY: bool(on), DICE_CHANCE_KEY: int(chance)}
+    if season.mcm_changes(values) and season.mcm_read_only():
+        return [_("Not saved: axr_options.ltx, where MCM keeps its settings, is read-only. "
+                  "Take that off in its Properties, and save again.")], False
+    season.write_mcm(values)
     return [_("The dice: %s.") % season.dice_setting(on, chance),
             _("play.bat rolls them at each launch from the next one.") if on else
             _("play.bat runs the calendar's season from the next launch.")], True
@@ -3284,6 +3288,9 @@ class App(object):
             usual = season.cap_first(season.usual_name(s))
             if any(ord(c) < 32 for c in n) or any(c in n for c in ";[]"):
                 out.append(_("%s's name can't hold ; [ or ].") % usual)
+                rows.add(s)
+            elif season._odd_quote(n):
+                out.append(_("%s's name has a \" without its pair.") % usual)
                 rows.add(s)
             else:
                 try:

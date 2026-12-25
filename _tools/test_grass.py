@@ -331,6 +331,49 @@ def t_the_copy_the_game_reads_is_the_one_set():
 
 
 @case
+def t_the_players_own_grass_survives_a_write_cut_short():
+    """Once the grass is thinned, the player's own value is only in season-grass.json. Every
+    launch opened it over itself, and a write cut short left it empty: the thinned grass was
+    then taken for the player's, and thinned again. It is put in place whole, and left alone
+    when it says the same already."""
+    old, opened = (season.GRASS_STATE, season.replace_file, season.running), []
+    real = io.open
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "user.ltx")
+        open(p, "wb").write(USER.replace("0.25", "0.4").encode())
+        season.GRASS_STATE = os.path.join(d, "season-grass.json")
+        season.running = lambda: []
+        open(season.GRASS_STATE, "w").write('{"own": 0.25, "wrote": 0.4}')
+
+        def watched(path, mode="r", *a, **k):
+            if path == season.GRASS_STATE and "w" in mode:
+                opened.append(mode)
+            return real(path, mode, *a, **k)
+
+        def full(path, data):
+            raise OSError(28, "No space left on device")
+        prefs = {"grass": True, "grass_share": dict(season.GRASS_SHARE)}
+        io.open = watched
+        try:
+            plan = season.grass_plan(prefs, "winter_snow", path=p)
+            assert season.send_grass(plan) is None
+            assert opened == [], "opened over itself, saying the same"
+            season.replace_file = full
+            plan = dict(season.grass_plan(prefs, "winter", path=p), now=0.4, want=0.4, own=0.3)
+            try:
+                season.send_grass(plan)
+                raise AssertionError("a full disk went unsaid")
+            except OSError:
+                pass
+            assert opened == [] and season.grass_state() == {"own": 0.25, "wrote": 0.4}, \
+                (opened, season.grass_state())
+        finally:
+            io.open = real
+            season.GRASS_STATE, season.replace_file, season.running = old
+    return "left alone when nothing changed, and as it was when a write fails"
+
+
+@case
 def t_a_period_with_no_page_keeps_all_of_it():
     """Only the six seasons have pages; anything else staged keeps all the grass."""
     with tempfile.TemporaryDirectory() as d:

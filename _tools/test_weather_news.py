@@ -360,6 +360,31 @@ def t_the_page_and_the_messages_name_skies_alike():
     return "%d cycle and fall pairs named alike" % n
 
 
+@case
+def t_base_anomalys_sky_is_told_as_it_comes():
+    """The base game's manager names its next cycle two game hours before the sky turns to it
+    (zzz_seasons_of_the_zone.sky_drawn): rain was told under a dry sky. It is told when it
+    comes, and the hour of cloudy on the way isn't news of its own."""
+    tell = sky()
+    tell.g.level["get_time_minutes"] = lambda: 10
+    tell.g.zzz_seasons_of_the_zone.weather_driver = lambda: None
+    tell.wm["last_period_change_date"] = tell.lua.table()
+    tell.wm["presets"] = tell.lua.table_from(
+        {c: tell.lua.table_from({"w_" + c: True}) for c in ("clear", "cloudy", "rain")})
+
+    def at(curr, coming):
+        tell.wm["curr_weather"], tell.wm["next_weather"] = "w_" + curr, "w_" + coming
+    at("clear", "clear")
+    assert tell("clear") == []                              # the sky the game loads under
+    at("clear", "cloudy")
+    assert tell("rain") == [], "rain told two hours early"
+    at("cloudy", "rain")
+    assert tell() == [], "told on the way"
+    at("rain", "rain")
+    assert tell() == ["Rain is setting in."]
+    return "rain told as it comes, once"
+
+
 if __name__ == "__main__":
     print("  a PDA message as the weather turns")
     bad = 0
