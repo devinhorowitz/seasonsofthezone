@@ -1540,7 +1540,8 @@ class Guide(object):
                     lambda: cf.show_preview(self.root, self.cal), pad=0)
         # translators: Save is the button's name; %s is the file it writes
         self.para(_("Save writes %s; the file it replaces is kept beside it as "
-                    "seasons_config.py.bak.") % "_tools\\seasons_config.py", color=cf.GREY,
+                    "seasons_config.py.bak, and the last twenty in "
+                    "seasons_config-backups.") % "_tools\\seasons_config.py", color=cf.GREY,
                   pad=(14, 0))
 
     def review_rows(self):

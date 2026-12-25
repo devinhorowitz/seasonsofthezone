@@ -1,6 +1,7 @@
 # Your own configuration. Copy _tools/seasons_config.example.py to
 # _tools/seasons_config.py and edit that. Without it, nothing is staged.
 _tools/seasons_config.py
+_tools/seasons_config-backups/
 
 # Python
 __pycache__/

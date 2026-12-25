@@ -153,7 +153,7 @@ window if the player prefers that.
   tools were made on, and leaves out the mods the player doesn't have.
   `py -3 _tools\configure.py preset load "<name>"` loads one. If it says it would replace part
   of the player's setup, show them what it said; add `--force` only if they agree (the old
-  setup is kept as `seasons_config.py.bak`).
+  setup is kept as `seasons_config.py.bak`, and dated in `seasons_config-backups`).
 
 Then run `py -3 _tools\season.py status` and show the player what the next launch will switch.
 A `!` line about particle effects means a script that stays on makes particles that only a mod

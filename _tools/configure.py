@@ -69,7 +69,7 @@ GAMMA folder (use python in place of py if that is how your Python starts):
 Mod names are as MO2's mod list shows them; a name with a space goes in quotes. --above
 is the mod a seasonal mod wins over, worked out from the files they share when left out.
 Every change is checked with season.py's rules before it is written, and the previous
-file is kept as seasons_config.py.bak.
+file is kept as seasons_config.py.bak, the last twenty in seasons_config-backups.
 """
 import argparse
 import datetime
@@ -4843,7 +4843,7 @@ GAMMA folder (use python in place of py if that is how your Python starts):
 Mod names are as MO2's mod list shows them; a name with a space goes in quotes. --above
 is the mod a seasonal mod wins over, worked out from the files they share when left out.
 Every change is checked with season.py's rules before it is written, and the previous
-file is kept as seasons_config.py.bak.
+file is kept as seasons_config.py.bak, the last twenty in seasons_config-backups.
 """)
 
 

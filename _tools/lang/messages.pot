@@ -2670,7 +2670,7 @@ msgstr ""
 
 #: config_edit.py
 #, python-format
-msgid "The previous file is %s."
+msgid "The previous file is %(file)s, and the last %(n)d are in %(folder)s."
 msgstr ""
 
 #: config_edit.py
@@ -5914,7 +5914,7 @@ msgid ""
 "Mod names are as MO2's mod list shows them; a name with a space goes in quotes. --above\n"
 "is the mod a seasonal mod wins over, worked out from the files they share when left out.\n"
 "Every change is checked with season.py's rules before it is written, and the previous\n"
-"file is kept as seasons_config.py.bak.\n"
+"file is kept as seasons_config.py.bak, the last twenty in seasons_config-backups.\n"
 msgstr ""
 
 #: configure.py
@@ -6808,7 +6808,7 @@ msgstr ""
 #. Save is the button's name; %s is the file it writes
 #: guide.py
 #, python-format
-msgid "Save writes %s; the file it replaces is kept beside it as seasons_config.py.bak."
+msgid "Save writes %s; the file it replaces is kept beside it as seasons_config.py.bak, and the last twenty in seasons_config-backups."
 msgstr ""
 
 #: guide.py

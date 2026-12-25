@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **The last twenty setups are kept.** Each save of `configure.bat` or a command keeps the setup
+  it replaces in `_tools\seasons_config-backups`, with the day and time in its name, so you can go
+  back further than one save. `seasons_config.py.bak` is still the one before the last save.
+
 ## 2.16.1 — 2026-12-25
 
 - **MCM's texts match the mod.** The Season option's Automatic says it follows the calendar, on
