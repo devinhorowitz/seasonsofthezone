@@ -96,8 +96,8 @@
 	<string id="st_sotz_season_late_winter"><text>Поздняя зима</text></string>
 	<string id="st_sotz_season_late_winter_mid"><text>поздняя зима</text></string>
 
-	<!-- Страница «Прогноз». Названия неба — циклы Atmospherics, как их назвал бы сталкер;
-	     снег бывает только в реальной погоде, на завтра. -->
+	<!-- Страница «Прогноз». Названия неба — циклы Atmospherics, как их назвал бы сталкер,
+	     и то, что идёт из них зимой: снег или, где ещё льёт дождь, мокрый снег. -->
 	<string id="st_sotz_fc_title"><text>Прогноз</text></string>
 	<string id="st_sotz_fc_no_readings"><text>Сейчас нет показаний.</text></string>
 	<string id="st_sotz_sky_clear"><text>Ясно</text></string>

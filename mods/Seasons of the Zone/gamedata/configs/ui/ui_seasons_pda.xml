@@ -2,10 +2,10 @@
 <!--
     Seasons of the Zone - the calendar page.
 
-    Laid out on the same grid as ui_seasons_forecast.xml, because the two sit beside each
-    other in the launcher and a player should not have to learn the page twice: a chamfered
-    frame with the corners left open, a rule under the header block, and a vertical split
-    with the year on the left and the dial on the right.
+    Laid out on the same grid as ui_seasons_forecast.xml, because the two are faces of one
+    app and a player should not have to learn the page twice: a chamfered frame with the
+    corners left open, a rule under the header block, and a vertical split with the year on
+    the left and the dial on the right.
 
     Dates and names only. Anything running on the GAME clock - the weather plan, the next
     emission - lives on the forecast page, because those are not calendar questions. Nothing
@@ -15,11 +15,11 @@
     screenshot says which Seasons it shows. The player's own seasons, events, periods and
     spells are on it by the names they gave them.
 
-    Textureless except for two things this mod ships and therefore cannot be missing: the
-    year dial (ui_seasons_dial_NN, 384x384) and the season accent bar
-    (ui_season_hdr_<season>, 256x16). The shared PDA frame textures other tab-adding mods
-    borrow are declared in NO texture_descr in a stock install, which is why opening those
-    pages logs "Can't find texture". The flat window's frame is the one exception: the PDA's
+    Every texture is one this mod ships and therefore cannot be missing: the year dial
+    (ui_seasons_dial_NN, 384x384), the season accent bar (ui_season_hdr_<season>, 256x16),
+    and the white block and the button plates (sotz_*). The shared PDA frame textures other
+    tab-adding mods borrow are declared in NO texture_descr in a stock install, which is why
+    opening those pages logs "Can't find texture". The flat window's frame is the one exception: the PDA's
     own body, which the base game declares (ui_actor_pda.xml) because pda_16.xml draws it.
 
     Colors follow the Anomaly PDA convention: amber 238,196,112 for headings, light gray

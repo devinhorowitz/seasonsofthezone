@@ -41,13 +41,13 @@
 		<text>Season</text>
 	</string>
 	<string id="ui_mcm_seasons_zone_mode_desc">
-		<text>Automatic follows today's real date. The named seasons pin one in place and ignore the calendar. Pinning changes light, fog, wind, wetness and snowfall at once, but not terrain textures, which are chosen at launch. To move the ground too, pick the season, exit, and start the game with play.bat.</text>
+		<text>Automatic follows the calendar: today's real date, or the Zone's own when the calendar runs on the game's clock. The named seasons pin one in place and ignore the calendar. Pinning changes light, fog, wind, wetness and snowfall at once, but not terrain textures, which are chosen at launch. To move the ground too, pick the season, exit, and start the game with play.bat.</text>
 	</string>
 	<!-- List items are looked up as "<option path>_lst_<value>" with NO ui_mcm_
 	     prefix - ui_mcm.script:1465 builds it from the path directly. The prefixed
 	     spelling rendered the raw key in the dropdown. -->
 	<string id="seasons_zone_main_mode_lst_auto">
-		<text>Automatic (real date)</text>
+		<text>Automatic (by the calendar)</text>
 	</string>
 	<string id="seasons_zone_main_mode_lst_spring">
 		<text>Spring</text>
@@ -169,7 +169,7 @@
 		<text>INVERNO follows the season</text>
 	</string>
 	<string id="ui_mcm_seasons_zone_inverno_desc">
-		<text>Project INVERNO's snow and fog fall only in the winters. With INVERNO's winter mechanics update, its temperature is this mod's, from the real weather, so its cold bites only below -10 C, on the coldest real nights. Without that update, its cold runs only on days that freeze. With INVERNO's November update, its Season Preset follows this mod's season too: spring, summer and autumn their own, the three winters Winter. With INVERNO's December build, its season is this mod's, so its rain, its distant storms and the length of its day follow the year too. An INVERNO option you turn off on its own page stays off.</text>
+		<text>Project INVERNO's snow and fog fall only in the winters. With INVERNO's winter mechanics update, its temperature is this mod's, from the real weather, so its cold bites only at -10 C or below, on the coldest real nights. Without that update, its cold runs only on days that freeze. With INVERNO's November update, its Season Preset follows this mod's season too: spring, summer and autumn their own, the three winters Winter. With INVERNO's December build, its season is this mod's, so its rain, its distant storms and the length of its day follow the year too. An INVERNO option you turn off on its own page stays off.</text>
 	</string>
 
 	<!-- The per-mod checkboxes on the season pages are GENERATED into
@@ -244,7 +244,7 @@
 		<text>PDA notifications</text>
 	</string>
 	<string id="ui_mcm_seasons_zone_pda_news_desc">
-		<text>Every message this mod sends to your PDA: the report on loading in, the season turning in play, remembrance days, forecast access and Your calendar's messages. Off silences them all, whatever their own options say. The Silence button at the foot of the Seasons app is this same option. The on-screen announcement of a season change has its own.</text>
+		<text>Every message this mod sends to your PDA: the report on loading in, the season or the weather turning in play, remembrance days, forecast access and Your calendar's messages. Off silences them all, whatever their own options say. The Silence button at the foot of the Seasons app is this same option. The on-screen announcement of a season change has its own.</text>
 	</string>
 
 	<string id="ui_mcm_seasons_zone_notify">
@@ -375,7 +375,7 @@
 		<text>Exact weather forecast</text>
 	</string>
 	<string id="ui_mcm_seasons_zone_wx_exact_desc">
-		<text>Off: the weather reads like a forecast. Times are rounded and can be off by an hour or two, about one call in ten is wrong (fewer as the change gets close), and each call shows how likely it is. On: the page shows Atmospherics' day plan exactly. The base game's weather, which GAMMA uses, has no plan, and its odds for the next sky are exact either way.</text>
+		<text>Off: the weather reads like a forecast. Times are rounded and can be off by an hour or two, about one call in ten is wrong (fewer as the change gets close), and each call shows how likely it is. On: the page shows Atmospherics' or Melancholy Weathers' own plan exactly. The base game's weather, which GAMMA uses, has no plan, and its odds for the next sky are exact either way.</text>
 	</string>
 
 	<!-- The rows the pages build as they open. $name is a value the game fills in, as in

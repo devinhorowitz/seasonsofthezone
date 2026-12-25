@@ -104,7 +104,7 @@
 	<string id="st_sotz_season_late_winter_mid"><text>late winter</text></string>
 
 	<!-- The Forecast page. The sky's names are Atmospherics' cycles, as a stalker would
-	     say them; snow comes only from the real weather, for tomorrow. -->
+	     say them, and what falls from them in the winters: snow, or sleet where it still rains. -->
 	<string id="st_sotz_fc_title"><text>Forecast</text></string>
 	<string id="st_sotz_fc_no_readings"><text>No readings right now.</text></string>
 	<string id="st_sotz_sky_clear"><text>Clear</text></string>

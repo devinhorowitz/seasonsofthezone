@@ -1,15 +1,15 @@
 -- Seasons of the Zone - the forecast page.
 --
 -- The calendar page answers questions about dates and runs on real time. This one runs on
--- the game clock and answers "what is about to happen": the weather Atmospherics has
--- already planned, and - if the ecologists rate you highly enough - the next emission.
+-- the game clock and answers "what is about to happen": the weather ahead, and - if the
+-- faction MCM picks rates you highly enough - the next emission.
 --
 -- It is also the extension point. Anything that is near-term world state rather than a
 -- date belongs here, so adding a reading means adding a section to Fill() and a field to
 -- zzz_seasons_of_the_zone.forecast_page(). Nothing else has to change.
 --
--- Mod App Creator calls get_ui() and expects a CUIScriptWnd back. Registration lives in
--- z_seasons_pda_mac.script, so this file does not care whether MAC is installed.
+-- sotz_pda.script calls get_ui() for this page's PDA section and expects a CUIScriptWnd
+-- back, so this file does not care whether MAC is installed.
 --
 -- The same page also opens flat (sotz_pda.open_flat): a window of its own in the 2D PDA's
 -- frame, reached from The Year's flat window. Escape, the app key or Back closes it, and
@@ -144,19 +144,13 @@ local CYCLE_RGB = {
     sleetstorm = { 99, 118, 144},       -- and between storm and snowstorm
 }
 
--- The coarse tier's whole job is to warn without timing. These are what a reading relayed
--- over a radio would sound like, and none of them implies an hour.
--- What the barometer needle is sitting in. "outside now" described where the reading
--- came from rather than what it said, which is the one thing a caption is for.
+-- What the barometer needle is sitting in. Nothing reads it now: the face has the words.
 local GAUGE_BAND = {
     storm = "stormy", rain = "stormy",
     foggy = "unsettled", cloudy = "unsettled", partly = "unsettled",
     clear = "fair",
 }
 
--- Emission countdowns arrive as GAME seconds, which is what the player reckons in - a
--- surge is "about four hours off", never "24 real minutes". Said as when, not how long:
--- "Emission: 2 hours" read as the length of one.
 -- The line under the temperature: where it comes from. Open-Meteo's data is CC BY 4.0,
 -- and credited wherever it is shown; the built-in Chornobyl normals are the mod's own.
 local function source_line(temp)
@@ -181,6 +175,9 @@ local function source_line(temp)
     return ""
 end
 
+-- Emission countdowns arrive as GAME seconds, which is what the player reckons in - a
+-- surge is "about four hours off", never "40 real minutes". Said as when, not how long:
+-- "Emission: 2 hours" read as the length of one.
 local function countdown(sec)
     if sec >= 7200 then
         return sotz_text.plural("st_sotz_fc_in_hours", math.floor(sec / 3600 + 0.5))
@@ -198,7 +195,6 @@ local function bracket_text(id)
     return id and sotz_text.text(id)
 end
 
--- The weather plan's lead times arrive as game MINUTES.
 -- cp1251 byte 176 is the degree sign, which is how every shipped string table in this
 -- install writes it - there is no UTF-8 degree anywhere in the game's text. Emitting the
 -- byte from Lua sidesteps the question of what encoding this file happens to be saved in.
@@ -216,6 +212,7 @@ local function temp_str(v, unit)
     return string.format("%d%s%s", v, DEG, unit_name(unit))
 end
 
+-- The weather plan's lead times arrive as game MINUTES.
 local function lead(min)
     if min >= 120 then
         return sotz_text.plural("st_sotz_fc_in_hours", math.floor(min / 60 + 0.5))
@@ -496,8 +493,7 @@ function SeasonsForecast:PaintFooter()
                                               or GetARGB(255, 200, 200, 200))
     end
 end
--- Back to the launcher. MAC reaches its own tab the same way, and it binds a key for it
--- too, but a page you can only leave by keyboard reads as a dead end.
+
 -- Writes the MCM option rather than keeping a copy, so the button and the menu are the
 -- same setting seen twice. sotz_api caches for two seconds, so the page is repainted
 -- after the write to avoid showing the old unit until the cache lapses.
@@ -639,8 +635,6 @@ function SeasonsForecast:InitRows()
     self.used = {0, 0}
 end
 
--- The panel border: four tinted blocks, built once. A frame is the cheapest way to say
--- "this is a separate instrument" on a page that is otherwise one flat surface.
 -- The PDA's own framing language, taken off the Statistics page: a chamfered outer
 -- frame, and thin rules splitting the content into cells. The lines are deliberately
 -- close to the background - they are there to group things, not to be looked at.
@@ -683,6 +677,8 @@ function SeasonsForecast:InitFrame()
     line(SPLIT_X, FR_T + CHAMFER, 1, FR_B - FR_T - CHAMFER * 2)
 end
 
+-- The ecologist panel's border: four tinted blocks, built once. A frame is the cheapest way
+-- to say "this is a separate instrument" on a page that is otherwise one flat surface.
 function SeasonsForecast:InitEcoFrame()
     self.eco_frame = {}
     local edges = {
@@ -798,7 +794,7 @@ end
 -- The blocks are allocated ONCE and reused. get_ui() calls Reset() every time the page is
 -- opened, so building fresh statics per redraw would pile up a new set on every visit and
 -- never release them - a slow leak that only shows after an hour of play.
-local BAR_POOL = 44          -- 9 ribbon bands + 24 curve columns + 4 rules, with slack
+local BAR_POOL = 44          -- 7 ribbon bands + 24 curve columns + 7 rules, with slack
 
 function SeasonsForecast:InitAxes()
     self.axis_y, self.axis_x = {}, {}
@@ -836,9 +832,9 @@ function SeasonsForecast:Bar(x, y, w, h, r, g, b, alpha)
     s:Show(true)
 end
 
--- 24 hours across 462px: the weather Atmospherics has planned as a ribbon, and the
--- modeled temperature under it on the same axis, so a glance answers both "when does it
--- turn" and "how cold does it get" without reading a single row.
+-- 24 hours across the plot: the weather ahead as a ribbon, and the temperature under it on
+-- the same axis, so a glance answers both "when does it turn" and "how cold does it get"
+-- without reading a single row.
 -- The left gutter carries the temperature scale, so the plot starts after it. Without
 -- this the bars ran to the panel edge and there was nowhere to put a value.
 local AXIS_W    = 34
@@ -906,7 +902,7 @@ function SeasonsForecast:DrawChart(d, temp, shown)
     end
 
     -- --- the temperature curve ------------------------------------------------------
-    -- One column an hour. The model hands over the samples so this cannot drift from the
+    -- One column an hour. sotz_api hands over the samples so this cannot drift from the
     -- number printed at the top of the page.
     local curve = temp and temp.curve
     if curve and #curve > 1 then
@@ -964,7 +960,7 @@ function SeasonsForecast:DrawChart(d, temp, shown)
             local clock = (math.floor(now_h) + ahead) % 24
             w:SetText(string.format("%02d:00", clock))
             -- centered on its rule, then clamped inside the plot: the 24-hour label used
-            -- to hang half its width past the chart and into the SKY/AIR column
+            -- to hang half its width past the chart and into the right column
             local lx = CHART_X + px(ahead * 60) - 27
             local lo_x = CHART_X + AXIS_W - 6
             local hi_x = CHART_X + CHART_W - 48
@@ -1163,14 +1159,11 @@ function SeasonsForecast:Fill()
                      {232, tm.frost and sotz_text.text("st_sotz_fc_frost") or ""}}, NOW_RGB)
     end
 
-    -- --- the ecologist forecast -------------------------------------------------------------
-    -- Three states, and the locked one is drawn on purpose: a reward the player cannot
-    -- see is not one they can work towards, so the row names the standing they have and
-    -- the standing they need.
     -- --- the ecologists ---------------------------------------------------------------
     -- A clearance word rather than a heading: what the tier controls is how much of
     -- their network you are allowed to read, and CLASSIFIED says that in one word where
-    -- a dim row said it in none.
+    -- a dim row said it in none. The locked tier is drawn on purpose: a reward the player
+    -- cannot see is not one they can work towards.
     local fc = d.forecast
     if fc then self:SetEmblem(fc.faction or "ecolog") end
     self:ShowEcoFrame(fc ~= nil)
@@ -1237,8 +1230,6 @@ function SeasonsForecast:Fill()
         (temp and temp.source == "observed") and " live" or " modeled"))
 end
 
--- The one moving thing. A live reading breathes; a modeled one sits dark. Update runs
--- every frame, so this does the least it can: one color write on a 7px block.
 -- A real barometer never sits perfectly still. Every few seconds the needle gets a
 -- short shiver - a pixel or two, damped out over a fraction of a second - which is the
 -- cheapest honest way to say the reading is being taken rather than remembered. The face
@@ -1262,7 +1253,7 @@ end
 
 -- Under two hours an emission stops being a forecast and becomes a warning, and this
 -- is the only thing on the page that is about to happen TO the player rather than merely
--- being reported - so it is the only thing that gets to move. A square-ish pulse rather
+-- being reported - so it is the only thing that flashes. A square-ish pulse rather
 -- than a smooth fade: a fade reads as an animation, a pulse reads as an alarm.
 local ALERT_MS = 900
 
@@ -1280,6 +1271,9 @@ function SeasonsForecast:Strobe(ms, w, on)
     end
 end
 
+-- The needle, the two alarms, and the dot by the source line: a live reading breathes, a
+-- modeled one sits dark. This runs every frame, so it does the least it can: one color
+-- write on a 7px block for the dot.
 function SeasonsForecast:Update()
     CUIScriptWnd.Update(self)
     local okt, ms0 = pcall(time_global)
@@ -1301,14 +1295,6 @@ function SeasonsForecast:Update()
         GetARGB(255, math.floor(90 + 148 * f), math.floor(150 + 60 * f),
                 math.floor(96 + 24 * f)))
 end
-
--- Progress toward the ecologists trusting you, as a bar rather than a number you have
--- to compare in your head. Goodwill runs to 1000, so a bare "0" says nothing about how
--- far 200 is.
--- Progress toward the ecologists trusting you, drawn under whatever row was written
--- last in the right column. Goodwill runs to 1000, so a bare "0" says nothing about how
--- far 200 actually is.
---
 
 function SeasonsForecast:Reset()
     local ok, err = pcall(function() self:Fill() end)

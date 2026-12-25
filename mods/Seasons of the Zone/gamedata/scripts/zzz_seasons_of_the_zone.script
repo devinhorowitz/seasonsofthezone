@@ -56,8 +56,8 @@ local RANGES = {
 }
 
 -- keys  : config keys to interpolate, in component order
+-- const : fixed values sent in place of keys
 -- pad   : trailing zeros the command needs but we do not drive
--- check : how many leading components to verify on readback
 -- layer : which MCM toggle owns it
 local UNIFORMS = {
     {name = "r__color_grading",      layer = "grade", keys = {"grade_r", "grade_g", "grade_b"}},
@@ -149,9 +149,9 @@ local function today_text()
     return sotz_text.date(t.month, t.day, t.year)
 end
 
--- Options live on three MCM pages; the stored path is seasons_zone/<page>/<id>.
--- Options live on pages: the global settings on "main", each season's preset and mod
--- checkboxes on its own page. mcm() reads a main-page option; season_preset() a season's.
+-- Options live on MCM pages, stored as seasons_zone/<page>/<id>: the global settings on
+-- "main", each season's preset and mod checkboxes on its own page, the switches for the
+-- player's own on "yours". mcm() reads a main-page option; season_preset() a season's.
 local function mcm_path(path, default)
     if ui_mcm and ui_mcm.get then
         local ok, v = pcall(ui_mcm.get, path)
@@ -1136,7 +1136,7 @@ local function resolve(blend_days)
         end
     end
 
-    local cur = BOUNDS[#BOUNDS].season          -- before the first boundary = winter
+    local cur = BOUNDS[#BOUNDS].season          -- before the first boundary: the year's last
     for _, b in ipairs(BOUNDS) do
         if doy >= doy_of(b.m, b.d, year) then cur = b.season end
     end
@@ -1506,7 +1506,7 @@ function calendar_rows()
     local now  = zone_today()
     local year, doy = now.year, now.yday
 
-    local cur = BOUNDS[#BOUNDS].season          -- before the first boundary = winter
+    local cur = BOUNDS[#BOUNDS].season          -- before the first boundary: the year's last
     for _, b in ipairs(BOUNDS) do
         if doy >= doy_of(b.m, b.d, year) then cur = b.season end
     end
@@ -1882,8 +1882,9 @@ local rem_said = false        -- the opening is once per marked day, not once pe
 --
 -- `since` is the year the game's story is set in, not its release year: the count is
 -- in-game years (game_year below), so it stays correct instead of going stale.
--- `opens` is a pool for the opening line, sent shortly after you load in. `lines` is a pool drawn from at random
--- intervals after that, shuffled so nothing repeats until the pool is exhausted.
+-- `opens` is a pool for the opening line, sent shortly after you load in. `lines` is a pool
+-- drawn from at random intervals after that, shuffled so nothing repeats until the pool is
+-- exhausted.
 --
 -- A pool names who says each of its lines. The words are the string table's, as
 -- st_sotz_rem_<key>_<pool>_<n>, and go out as "Owl: ..." through st_sotz_rem_says. A line
@@ -2135,7 +2136,7 @@ local function rem_send(day, pool, i)
     return true
 end
 
--- A shuffle bag rather than a plain random pick: with five lines and a straight roll you
+-- A shuffle bag rather than a plain random pick: with fifteen lines and a straight roll you
 -- would hear the same one twice in a row often enough to notice, which reads as a bug.
 local function rem_refill(day)
     rem_bag = {}
@@ -2157,7 +2158,7 @@ local function remembrance_announce(day)
     end
     if tg < rem_next then return end
 
-    if rem_bag == nil then           -- first fire after the opening delay: send `open`
+    if rem_bag == nil then           -- first fire after the opening delay: send one of `opens`
         -- If the in-game year is unavailable, every opening carrying a count is
         -- unusable; fall back to one that does not need it rather than printing "$n".
         local ops = day.opens or {}
@@ -2553,7 +2554,7 @@ end
 --
 -- calendar_rows() above returns finished sentences for an MCM desc list. A page needs the
 -- pieces apart - date, length, days away - so it can lay them out and mark today's. This
--- is that, and nothing else reads it.
+-- is that; sotz_api.calendar() reads it too.
 
 -- "Sep 15", in the order and the month's form the string table gives
 local function md(m, d)
@@ -2685,7 +2686,7 @@ end
 -- the Coming up list's order on one day: the turn, the Zone's day, then the player's own
 local KIND_ORDER = {turn = 1, marked = 2, own = 3, period = 4, event = 5}
 
--- The spells play.bat found on, as items, while their days last
+-- The spells play.bat found on, as items, while their days last.
 -- A spell configure.bat has taken out since is left off, unless it is the one whose
 -- season the game still follows from [spell] until the next launch.
 local function spells_on_now()
@@ -3456,18 +3457,18 @@ function forecast_page()
     -- instruments of their own, when MCM says so (forecast_standing).
 
     -- Both managers compute the next event as _delta minus the time since the last, which
-    -- is what CSurgeManager:new_surge_time and its psi-storm twin do internally. Read the
-    -- module's own singleton rather than calling get_surge_manager(), because the getter
-    -- CONSTRUCTS the manager when none exists and CSurgeManager:__init allocates a dozen
-    -- sound_object handles. This only ever reads a manager the game already made.
-    -- Returns seconds and a reason, because "nil" was covering four different states and
-    -- the page could not tell them apart:
+    -- is what CSurgeManager:new_surge_time and its psi-storm twin do internally; reach()
+    -- below gets the managers. Returns seconds and a reason, because "nil" was covering
+    -- several different states and the page could not tell them apart:
     --
-    --   no-mgr    nothing has built the manager yet
-    --   no-flds   it exists but _delta or the timestamp is not set
-    --   due       the wait has already elapsed - an emission is imminent, which is the
-    --             most useful thing the page can say and was being reported as nothing
-    --   ok        a real countdown
+    --   no-mgr        nothing has built the manager yet
+    --   no-flds       it exists but _delta or the timestamp is not set
+    --   fields-threw  reading them raised an error
+    --   err           the time left could not be worked out
+    --   due           the wait has already elapsed - an emission is imminent, which is the
+    --                 most useful thing the page can say and was being reported as nothing
+    --   ok            a real countdown
+    --
     -- An X-Ray class instance is USERDATA, not a table. Every version of this check
     -- tested for "table" and therefore threw away a manager the game had handed over
     -- perfectly intact - which is why the forecast read "no reading" for hours while the

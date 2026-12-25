@@ -55,14 +55,15 @@ end
 -- =========================================================================================
 --
 -- There is no ambient temperature anywhere in Anomaly or GAMMA - every "thermal" in the
--- install is a thermal anomaly or a thermal scope. So this is a MODEL, and it says so:
--- every reading carries source = "model". It is not a sensor reading dressed up as one.
+-- install is a thermal anomaly or a thermal scope. So every reading says where it is
+-- from in `source`: "observed" for a real day fetched for the place ("the real Zone", below),
+-- "model" for one worked out here. Neither is an in-game sensor.
 --
--- What it models is the real Zone. The daily high and low come from climate normals for
--- the Polesia region around Chornobyl, interpolated between months so nothing jumps on
--- the 1st - or for the place picked in configure.bat, whose own normals fetch_weather.py
--- leaves in season_weather.ltx. The mod already runs its calendar on real dates, so the
--- real month is the right input.
+-- The model's daily high and low come from climate normals for the Polesia region around
+-- Chornobyl, interpolated between months so nothing jumps on the 1st - or for the place
+-- picked in configure.bat, whose own normals fetch_weather.py leaves in
+-- season_weather.ltx. The month is the calendar's: the real one, or the Zone's on the
+-- game's clock.
 --
 -- The curve between those two is driven by the GAME clock, not the real one. The day is
 -- accelerated, so a fixed number would be wrong twice over - it would ignore the night,
@@ -217,7 +218,6 @@ local function parse_ymd(s)
     return tonumber(y), tonumber(m), tonumber(d)
 end
 
--- {high, low, cycle, date, freezing} from the fetched file, or nil.
 -- A place's name as fetch_weather.py writes it, "New_York": the engine's reader drops the
 -- spaces in a value, so the file has an underscore for each.
 local function spaced(v)
@@ -225,6 +225,8 @@ local function spaced(v)
     return (tostring(v):gsub("_", " "))
 end
 
+-- {high, low, cycle, date, place, fetched, air} for today from the fetched file, or nil;
+-- `air` only when the file has the day's 24 hours.
 local function observed()
     local ok, out = pcall(function()
         local ini = ini_file("season_weather.ltx")
@@ -375,7 +377,8 @@ local function to_f(c)
 end
 
 --- The air temperature: the real one when there is a reading, else modeled.
--- @return {low, high, now, hour, rising, cycle, unit = "C", source = "observed" or "model"}
+-- @return {low, high, now, hour, rising, curve, cycle, unit = "C" or "F", source =
+--         "observed" or "model"}, and the fields named beside their values below.
 --         low/high are today's endpoints, a modeled day's after the sky moved them, so a
 --         consumer can draw a band without knowing where they are from. `rising` is true while
 --         the curve is climbing, which is what a device needs to draw an arrow.
@@ -484,17 +487,18 @@ function temperature()
             real_cycle = obs and obs.cycle or nil,
             -- the two hooks worth hanging a mod off
             band     = band_now,              -- freezing / cold / mild / warm / hot
-            freezing = is_freezing,           -- it is below zero right now
-            frost    = is_frost,              -- the day dips below zero at some point
-            thaw     = is_thaw,               -- it froze and will rise above zero again
+            freezing = is_freezing,           -- at or below zero right now
+            frost    = is_frost,              -- the day's low is at or below zero
+            thaw     = is_thaw,               -- frost, and a high above zero
         }
     end)
 end
 
 --- Tomorrow, as the real Zone expects it.
--- @return {date, high, low, cycle, frost} or nil when there is no fetched file.
+-- @return {date, high, low, cycle, unit, frost}, or nil when there is no fetched file or the
+--         calendar runs on the game's clock.
 --
--- Observations only - there is no modeled fallback here on purpose. A modeled "today"
+-- The real forecast only - there is no modeled fallback here on purpose. A modeled "today"
 -- is a reasonable stand-in for a reading, because the shape of a day in this region is
 -- genuinely predictable. A modeled "tomorrow" would be the same curve with a different
 -- label, which is not a forecast of anything.

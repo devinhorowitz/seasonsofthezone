@@ -17,8 +17,8 @@
 -- belongs. Anything on the GAME clock - the weather plan, the next emission - lives on
 -- the forecast page for the same reason: it is not a calendar question.
 --
--- Laid out on the forecast page's grid, down to the frame constants: the two sit side by
--- side in the launcher and should read as one device seen twice. No scroll view - a page
+-- Laid out on the forecast page's grid, down to the frame constants: the two are faces of
+-- one app and should read as one device seen twice. No scroll view - a page
 -- you have to scroll to read the date off is a document, not a device.
 --
 -- Mod App Creator calls get_ui() and expects a CUIScriptWnd back, and so does the app's tab

@@ -2,17 +2,18 @@
 <!--
     Seasons of the Zone - the forecast page.
 
-    Laid out to match ui_seasons_pda.xml element for element, because the two pages sit
-    next to each other in the Mod App Creator launcher and should read as one mod: same
-    margins, same amber headings, same row heights. Only the right-hand image differs -
-    the barometer instead of the year dial.
+    Laid out on the same grid as ui_seasons_pda.xml, because the two pages are faces of one
+    app and should read as one: same margins, same amber headings, same frame, and the
+    barometer where the year dial is.
 
-    Textureless except for two things this mod ships and therefore cannot be missing: the
-    barometer (ui_seasons_forecast, 384x384) and the season accent bar
-    (ui_season_hdr_<season>, 256x16). The shared PDA frame textures other tab-adding mods
-    borrow are declared in NO texture_descr in a stock install, which is why those pages
-    log "Can't find texture". The flat window's frame is the one exception: the PDA's own
-    body, which the base game declares (ui_actor_pda.xml) because pda_16.xml draws it.
+    Almost every texture is one this mod ships and therefore cannot be missing: the
+    barometer's face and needles (sotz_gauge_face, sotz_needle_<cycle>, 384x384), the sky
+    glyphs (sotz_wx_*), the season accent bar (ui_season_hdr_<season>, 256x16), and the white
+    block and the button plates. The shared PDA frame textures other tab-adding mods borrow
+    are declared in NO texture_descr in a stock install, which is why those pages log "Can't
+    find texture". Two are not ours: the flat window's frame, the PDA's own body, which the
+    base game declares (ui_actor_pda.xml) because pda_16.xml draws it; and the faction's
+    shield, which the script picks from what is installed.
 -->
     <!-- the flat window only (the app key): the 2D PDA's frame behind the page, and the
          face's name where the PDA prints a section's - pda_16.xml's background_static and
@@ -51,8 +52,8 @@
         <text font="letterica16" r="238" g="196" b="112" align="c" vert_align="c" complex_mode="1"/>
     </units_label>
 
-    <!-- The ecologists get a panel of their own, with their own banner: what it says is
-         being withheld, not merely dim. Border drawn from tinted px blocks in script. -->
+    <!-- The faction with the readings gets a panel of its own: what it says is being
+         withheld, not merely dim. Border drawn from tinted px blocks in script. -->
     <!-- The shield only. The full ui_inGame2_ecolog region is a banner - emblem on the
          left, empty name plate on the right - and using it whole put a black box on the
          page. sotz_eco_mark is that emblem cropped out of the same file. The script sets
@@ -102,8 +103,8 @@
         <text font="letterica18" r="255" g="255" b="255" align="l" vert_align="c" complex_mode="1"/>
     </now>
 
-    <!-- the barometer; one of six images, picked by the weather. Square, width
-         corrected for aspect from script. -->
+    <!-- the barometer: one face, and one of six needles over it, picked by the weather.
+         Square, width corrected for aspect from script. -->
     <gauge  x="562" y="166" width="208" height="208" stretch="1"/>
     <!-- One hand. A set hand pointing at the coming weather was tried and cut: at this
          size two white needles overlap into a single thick smear rather than reading as
@@ -117,7 +118,7 @@
     <!-- the day chart lives here: weather ribbon, hour marks, temperature curve. Bars
          are tinted copies of <px> parented to this. -->
     <!-- The densest thing on the page, so it gets the room. The ribbon and the curve
-         share one x axis: 24 game hours across 462px. -->
+         share one x axis: 24 game hours, right of a 34px gutter for the scale. -->
     <chart x="52" y="308" width="452" height="180"/>
 
     <chart_cap_l x="52" y="492" width="200" height="16">
@@ -173,9 +174,9 @@
         <text font="letterica16" r="128" g="136" b="128" align="l" vert_align="c" complex_mode="1"/>
     </credit>
 
-    <!-- rows are cloned from these at runtime. row_holder carries the columns: one text
-         widget per column at a fixed x, because letterica is proportional and padded
-         strings do not line up. -->
+    <!-- rows are cloned from row_head and row_line at runtime, a text widget per column at a
+         fixed x, because letterica is proportional and padded strings do not line up. The
+         script no longer uses row_holder, row_now, row_dim and row_gap. -->
     <row_holder x="0" y="0" width="470" height="18"/>
 
     <row_head x="0" y="0" width="460" height="26">
