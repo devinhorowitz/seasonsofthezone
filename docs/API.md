@@ -205,6 +205,10 @@ the scheduler draws evenly from every sky but the current one, less those it has
   odds = { { cycle = "clear", chance = 0.25 }, { cycle = "rain", chance = 0.25 }, … } }
 ```
 
+`now` is the sky the weather draws. The base game names its next cycle up to two game hours
+before the sky turns to it, by way of an hour of `cloudy`. In that time `window` says when it
+comes (`lo` and `hi` are the same), and `odds` holds that one cycle, with `chance = 1`.
+
 Check `source` before treating an empty `plan` as settled weather: under `"stock"` it only
 means the next cycle isn't known yet.
 
@@ -274,7 +278,8 @@ and a launch without it, or without a connection, keeps the last hours.
   psi      = { band = "WITHIN 2 HOURS", fraction = 0.04, alert = true } }
 ```
 
-At CLEARED, each part has `seconds` instead of `band`.
+At CLEARED, each part has `seconds` instead of `band`. With emissions or psi storms turned off
+in the game's options, that part has neither, and its `alert` is false.
 
 `nil` with no level loaded, or with the ecologist forecast turned off in MCM.
 

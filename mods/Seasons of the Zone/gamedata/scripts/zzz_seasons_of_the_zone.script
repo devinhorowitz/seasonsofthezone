@@ -2471,7 +2471,9 @@ function mod_list()
 end
 
 local function on_option_change()
-    -- SSS re-pushes its own MCM values here; land after them
+    -- SSS re-pushes its own MCM values here; land after them. enforce() waits for that: due
+    -- in that half second, it put back the values of a layer just switched off
+    next_check = time_global() + 1000
     CreateTimeEvent("seasons_zone", "reapply", 0.5, function()
         dead, fails = {}, {}         -- MCM changed: give a refused uniform a fresh chance
         P = load_table() or P        -- a preset choice may have changed
@@ -3185,6 +3187,33 @@ function weather_message(was, now)
     return table.concat(parts, " ")
 end
 
+-- The sky a weather manager's weather draws now, by its cycle, which isn't always wm.cycle. Base
+-- Anomaly's manager picks the next cycle on the hour and names it at once, but level.set_weather
+-- only takes the engine's next hourly section, and an hour of cloudy goes between: the sky is
+-- the old one for an hour more, then cloudy, and turns to wm.cycle in the hour after. Its
+-- curr_weather is the preset the sky is at. Atmospherics and Melancholy draw what they name.
+-- Second, for base's manager alone: the game minutes until the sky turns to wm.cycle, 0 when it
+-- has. nil when that isn't known, and while this mod or RTZ forces the sky, which lands at once.
+function sky_drawn(wm)
+    local cycle = sotz_melancholy.shown(wm)
+    local cur, presets = wm.curr_weather, wm.presets
+    if wm.day_plan or wm.last_period_change_date == nil or type(presets) ~= "table"
+        or type(cur) ~= "string" or not presets[cycle] then
+        return cycle
+    end
+    local drawn = presets[cycle][cur] and cycle or nil
+    if not drawn then
+        for c, names in pairs(presets) do
+            if names[cur] then drawn = c end
+        end
+    end
+    if not drawn or weather_held() or weather_driver() then return cycle end
+    if drawn == cycle then return cycle, 0 end
+    -- at the next hour, or the one after when the hour of cloudy is still to come
+    local left = 60 - level.get_time_minutes()
+    return drawn, presets[cycle][wm.next_weather] and left or left + 60
+end
+
 local WX_HOLD_MS = 120000          -- how long a new sky holds before it is told
 local wx_told = nil                -- the sky last told, or the one a game loads under
 local wx_new, wx_since = nil, 0    -- the sky it is turning to, and since when
@@ -3202,8 +3231,11 @@ function weather_tick()
         return level_weathers and level_weathers.get_weather_manager
                and level_weathers.get_weather_manager()
     end)
-    local cycle = ok and wm and sotz_melancholy.shown(wm)
-    if not cycle then return nil end
+    if not (ok and wm) then return nil end
+    local cycle, away = sky_drawn(wm)
+    -- on its way to another sky (sky_drawn): that one is told when it comes, not the hour of
+    -- cloudy between
+    if not cycle or (away or 0) > 0 then return nil end
     local now, tg = sky_of(cycle, falls()), time_global()
     if not wx_told or now == wx_told then
         wx_told, wx_new = now, nil     -- the first look, or back to the sky last told
@@ -3588,6 +3620,18 @@ function forecast_page()
 
         local s, s_why = seconds_until(sm, "last_surge_time")
         local p, p_why = seconds_until(pm, "last_psi_storm_time")
+        -- Turned off in the game's options (alife, event), a manager still rolls its wait
+        -- and skips the event when it comes, so there is nothing to count down to
+        local function off(key)
+            local ok, on = pcall(function() return ui_options.get(key) end)
+            return ok and on == false
+        end
+        if off("alife/event/emission_state") then
+            s, s_why, out.surge_off = nil, "off", true
+        end
+        if off("alife/event/psi_storm_state") then
+            p, p_why, out.psi_off = nil, "off", true
+        end
         s_why = s_how .. ":" .. s_why
         p_why = p_how .. ":" .. p_why
         -- why each one reads the way it does. Engine state rather than timing, so it is
@@ -3643,13 +3687,21 @@ function forecast_page()
     -- Stock weather. The sky now, and the window it turns in: base re-rolls the change
     -- time each hour between two thirds of the period and all of it, so the change lands
     -- somewhere in that window and nowhere else. What it turns TO is drawn at random at
-    -- the moment of change, so no next sky is given, only the odds of each.
+    -- the moment of change, so no next sky is given, only the odds of each. The sky follows
+    -- an hour or two behind the draw (sky_drawn), and in that time the next one is certain.
     if out.weather_source == "stock" then
         pcall(function()
             local wm = level_weathers.get_weather_manager()
             if not (wm and wm.cycle) then return end
-            local w = setters({now = wm.cycle, segments = {}, source = "stock",
+            local cycle, away = sky_drawn(wm)
+            local w = setters({now = cycle, segments = {}, source = "stock",
                                falls = falls()})
+            if (away or 0) > 0 then
+                w.window = {lo = away, hi = away}
+                w.odds = {{cycle = wm.cycle, chance = 1}}
+                out.weather = w
+                return
+            end
             local okp, len = pcall(function()
                 return ui_options.get("video/weather/" .. tostring(wm.cycle) .. "_period")
             end)
@@ -3660,9 +3712,13 @@ function forecast_page()
             if oke and type(elapsed) == "number" then
                 local lo = math.ceil(len * 2 / 3) * 3600 - elapsed
                 local hi = len * 3600 - elapsed
-                -- minutes, like a planned segment's `away`, so one formatter serves both
-                w.window = {lo = math.max(0, math.floor(lo / 60)),
-                            hi = math.max(0, math.floor(hi / 60))}
+                -- minutes, like a planned segment's `away`, so one formatter serves both.
+                -- The draw is on an hour, and the sky turns an hour later: two, when it is
+                -- cloudy already and the hour between shows no change
+                local lag = away and (cycle == "cloudy" and 120 or 60) or 0
+                local soonest = away and 60 - level.get_time_minutes() + lag or 0
+                w.window = {lo = math.max(soonest, math.floor(lo / 60) + lag),
+                            hi = math.max(soonest, math.floor(hi / 60) + lag)}
             end
             local oko, odds = pcall(stock_odds, wm)
             if oko then w.odds = odds end

@@ -357,7 +357,8 @@ local function cycle_now()
     local ok, c = pcall(function()
         if not (level_weathers and level_weathers.get_weather_manager) then return nil end
         local wm = level_weathers.get_weather_manager()
-        return wm and sotz_melancholy.shown(wm)
+        -- one value: sky_drawn's second is no part of it
+        return wm and (zzz_seasons_of_the_zone.sky_drawn(wm))
     end)
     if ok then return c end
     return nil

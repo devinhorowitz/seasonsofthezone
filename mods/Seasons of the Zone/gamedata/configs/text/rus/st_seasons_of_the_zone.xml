@@ -129,6 +129,7 @@
 	<string id="st_sotz_fc_warming"><text>$band, теплеет</text></string>
 	<string id="st_sotz_fc_cooling"><text>$band, холодает</text></string>
 	<string id="st_sotz_fc_no_reading"><text>нет данных</text></string>
+	<string id="st_sotz_fc_off"><text>отключЄн</text></string>
 	<string id="st_sotz_fc_live"><text>$place: пр€мо сейчас Ч по данным Open-Meteo.com</text></string>
 	<string id="st_sotz_fc_kept"><text>$place: прогноз от $date Ч по данным Open-Meteo.com</text></string>
 	<string id="st_sotz_fc_chornobyl"><text>„ернобыль</text></string>

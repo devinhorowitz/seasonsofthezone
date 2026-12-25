@@ -442,7 +442,9 @@ def t_marked_day_hold():
 # 264-381, get_next_weather_cycle() 383-438, is_next_change_date() 451-459,
 # forced_weather_change() 461-464. It runs on a game clock of its own, and level.set_weather
 # keeps the sky it was last told. hold_day() ticks it the way actor_on_update does, every 5
-# real seconds, 30 game seconds at time factor 6.
+# real seconds, 30 game seconds at time factor 6. `drawn` is the engine's side: a weather set
+# without force waits for the next hourly section (CEnvironment::SetWeather and SelectEnvs),
+# which is picked on the hour, before the manager's own look at it.
 STOCK_MANAGER = r"""
 local CT = {}
 CT.__index = CT
@@ -452,8 +454,16 @@ game.get_game_time = function() return setmetatable({t = clock.sec}, CT) end
 told = {}
 level = {
     get_time_hours = function() return math.floor(clock.sec / 3600) % 24 end,
-    set_weather = function(name, now) told.name, told.now = name, now end,
+    get_time_minutes = function() return math.floor(clock.sec / 60) % 60 end,
+    set_weather = function(name, now)
+        told.name, told.now = name, now
+        if now then drawn = name end
+    end,
 }
+drawn = nil
+function engine_frame()
+    if clock.sec % 3600 < 30 then drawn = told.name end
+end
 random_key_table = function(t) return next(t) end
 local CYCLES = {"clear", "partly", "cloudy", "rain", "storm", "foggy"}
 
@@ -463,6 +473,8 @@ function stock_manager(period)
                 last_period_change_date = game.get_game_time(),
                 last_hour = level.get_time_hours()}
     for _, c in ipairs(CYCLES) do wm.presets[c] = {["w_" .. c .. "1"] = true} end
+    wm.curr_weather, wm.next_weather = wm.preset, wm.preset
+    level.set_weather(wm.preset, true)
     -- once a game hour: is the cycle's time up, then the sky
     function wm:update()
         if self.last_hour ~= level.get_time_hours() then
@@ -499,6 +511,7 @@ function stock_manager(period)
         if not (self.preset and self.presets[cycle][self.preset]) then
             self.preset = next(self.presets[cycle])
         end
+        self.curr_weather, self.next_weather = self.next_weather, self.preset
         if self.forced_weather_change_on_time_change then
             now, self.forced_weather_change_on_time_change = true, false
         end
@@ -564,6 +577,45 @@ def t_stock_hold_keeps_the_sky():
     return "; ".join(said) + "; no snow cycle, the clock left alone"
 
 
+def t_stock_sky_is_the_one_drawn():
+    # Base Anomaly names its next cycle on the hour it draws it, and the sky turns to it two
+    # hours later, by way of an hour of cloudy. The page named it at once: rain, under a dry
+    # sky. Now it names the sky the engine draws, and in those two hours, the one to come.
+    lua, g, hold, wm = stock_world(6)
+    g.weather_driver = lambda: None
+    wrong = early = 0
+    turns, coming, windows, last = [], [], [], None
+    for i in range(20 * 288):                       # 20 game days, every 5 minutes
+        g.clock["sec"] = g.clock["sec"] + 300
+        g.engine_frame()
+        wm.update(wm)
+        minute, sky = g.clock["sec"] // 60, g.drawn[2:-1]
+        w = field(g.forecast_page(), "weather")
+        now, win, odds = field(w, "now"), field(w, "window"), list(field(w, "odds").values()) \
+            if field(w, "odds") else []
+        wrong += now != sky
+        early += wm.cycle != sky                    # what the page said before
+        if last and sky != last:
+            turns.append((minute, sky))
+        last = sky
+        if len(odds) == 1:
+            coming.append((minute + win["lo"], odds[0]["cycle"]))
+            assert win["lo"] == win["hi"], (win["lo"], win["hi"])
+        else:
+            windows.append((minute, win["lo"], win["hi"]))
+    assert early > 500, "the control: wm.cycle was the sky all along (%d)" % early
+    assert wrong == 0, "the page named another sky than the one drawn, %d times" % wrong
+    end = turns[-1][0]
+    for at, sky in coming:
+        assert at > end or (at, sky) in turns, "%s promised for minute %d" % (sky, at)
+    for minute, lo, hi in windows:
+        t = [m for m, _ in turns if m > minute]
+        # the hour's check comes seconds past it, so the last of the window can slip an hour
+        assert not t or lo <= t[0] - minute <= hi + 60, (minute, lo, hi, t[0] - minute)
+    return "%d turns named as drawn; by its cycle alone, %d readings of %d were early" % (
+        len(turns), early, 20 * 288)
+
+
 def t_faction_picked():
     # whose goodwill buys the forecast: MCM's pick, or the best of the three; a pick the
     # script doesn't know reads as the ecologists, the default
@@ -587,6 +639,32 @@ def t_faction_picked():
     assert (field(fc, "faction"), field(fc, "tier"), field(fc, "standing")) == \
         ("ecolog", "locked", None), fc
     return "each of 6 picks reads its own faction; best skips the unreadable"
+
+
+def t_events_turned_off():
+    # Emissions or psi storms off in the game's options: the manager rolls its wait all the
+    # same and skips the event when it comes, and the page counted down to it and raised the
+    # alarm. No countdown now, no alarm, and the page says why.
+    from test_strings import world, page
+    for option, part, off in (("emission_state", "surge", "Emission: switched off"),
+                              ("psi_storm_state", "psi", "Psi storm: switched off")):
+        for standing, reading in ((900, part), (300, part + "_band")):
+            for on in (False, True):
+                lua, g = build(standing=standing, surge_left=HOUR, psi_left=HOUR)
+                was = g.ui_options.get
+                g.ui_options["get"] = lambda k: on if str(k).endswith(option) else was(k)
+                p = g.forecast_page()
+                got = field(p, reading) is not None, field(p, part + "_alert")
+                assert got == (on, on), (option, standing, on, got)
+                other = "psi" if part == "surge" else "surge"
+                assert field(p, other + "_alert") is True, "the other one went quiet too"
+        w = world(standing=900)
+        was = w.g.ui_options.get
+        assert off not in [str(t) for t in page(w, "SeasonsForecast")]
+        w.g.ui_options["get"] = lambda k: False if str(k).endswith(option) else was(k)
+        texts = [str(t) for t in page(w, "SeasonsForecast")]
+        assert off in texts, [t for t in texts if "mission" in t or "Psi" in t]
+    return "no countdown and no alarm for the one that's off, and the page says so"
 
 
 def t_each_faction_says_so_once():
@@ -1328,6 +1406,8 @@ for n, f in (("locked tier", t_locked), ("coarse tier", t_coarse),
              ("no standing", t_no_standing),
              ("marked day hold", t_marked_day_hold),
              ("stock hold", t_stock_hold_keeps_the_sky),
+             ("stock sky drawn", t_stock_sky_is_the_one_drawn),
+             ("events off", t_events_turned_off),
              ("faction picked", t_faction_picked),
              ("faction's word", t_each_faction_says_so_once),
              ("weather plan", t_weather_plan), ("weather absent", t_weather_absent),
