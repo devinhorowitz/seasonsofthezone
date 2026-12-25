@@ -1,9 +1,10 @@
-"""Render the app icon for the Forecast PDA page.
+"""Render ui_seasons_forecast.dds, the Forecast page's first icon.
+
+Nothing in the game shows it now: the app has one launcher tile, The Year's
+(build_app_icons.py), and the page draws its barometer from build_chart_parts.py's.
 
 A barometer: a 220-degree arc banded storm / change / fair, with the same tapered white
-needle and hub the year dial uses. The two icons sit next to each other in the Mod App
-Creator launcher, so they share a drawing language on purpose - circular, white needle,
-dark outline - while reading as different instruments at a glance.
+needle and hub the year dial uses.
 
 Unlike the dial there is only one frame. The needle is fixed: it is an icon, not a
 readout, and an icon that changed every few minutes would just be noise in the launcher.

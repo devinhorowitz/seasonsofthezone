@@ -2,12 +2,13 @@
 
 X-Ray has no "fill a rectangle" call. Every mod that draws a bar does the same thing:
 a CUIStatic with a plain white texture, tinted with SetTextureColor and sized with
-SetWndSize. So this ships one white pixel block for that, and the barometer.
+SetWndSize. So this ships one white pixel block for that, the button plates, and the
+barometer.
 
-The barometer is six images, not one. The first build shipped a single gauge with the
-needle painted at a fixed angle - it looked like an instrument and read nothing, which is
-worse than no instrument at all. There is one per Atmospherics weather cycle, and the page
-picks the one matching what is actually outside, so the needle means something.
+The barometer is a face, drawn once per language, and six needles, one per Atmospherics
+weather cycle. The first build shipped a single gauge with the needle painted at a fixed
+angle - it looked like an instrument and read nothing, which is worse than no instrument at
+all. The page picks the needle matching what is actually outside, so it means something.
 
   python build_chart_parts.py --preview
   python build_chart_parts.py --write

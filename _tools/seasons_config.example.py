@@ -47,6 +47,8 @@ choose Open in Explorer.
   SEASON_ACCENTS_ON_PACKS
                  True puts the accents on the seasons with a LUT pack too. Without it,
                  those seasons keep their pack as its author made it.
+  KEEP_ORDER     True keeps MO2's load order as you left it: play.bat only switches the
+                 seasonal mods on and off, and never moves one that MO2 lists.
 """
 
 # mod folder -> archive in downloads/, and per season the option folders to overlay
@@ -102,7 +104,7 @@ TOGGLE_MODS = {
     # A pack that ships several seasonal variants of the SAME files is the easy case:
     # install each variant as its own mod and give it one season here. Only one can
     # ever be mounted, so they cannot fight each other. Grizzly's CCon Overhaul (v0.3,
-    # since 2026-10-10; its entries end this table) ships four - Spring, Summer, Autumn
+    # since 2026-10-10; its entries are further down) ships four - Spring, Summer, Autumn
     # and Dead - over the same tree and grass texture paths. The four sit below INVERNO,
     # so snow still wins the winters, and above the Aydin packs, which is what 388
     # anchors. RedDead, its Red Forest set, goes over the three warm sets, as its

@@ -744,6 +744,8 @@ choose Open in Explorer.
   SEASON_ACCENTS_ON_PACKS
                  True puts the accents on the seasons with a LUT pack too. Without it,
                  those seasons keep their pack as its author made it.
+  KEEP_ORDER     True keeps MO2's load order as you left it: play.bat only switches the
+                 seasonal mods on and off, and never moves one that MO2 lists.
 """
 '''
 

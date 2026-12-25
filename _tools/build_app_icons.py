@@ -12,7 +12,8 @@ texture_descr, laid out the way MAC's own ui_icon_apps.xml lays its out:
 The art is deliberately NOT the year dial. The dial carries season names and day counts
 that are legible at 200px on the PDA page and complete mud at the ~48px a launcher tile
 gets. These are the same instruments with everything unreadable stripped out: a ring with
-the live season lit, and the barometer.
+the live season lit, and the barometer. The barometer's tile is from when Forecast had one
+of its own; the app has one tile now, the ring.
 
   python build_app_icons.py --preview    contact sheet to look at
   python build_app_icons.py --write      the .dds files and the texture_descr

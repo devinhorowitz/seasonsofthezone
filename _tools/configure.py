@@ -33,6 +33,9 @@ GAMMA folder (use python in place of py if that is how your Python starts):
   py _tools\configure.py calendar summer=5-1 "deep winter=11-15" [--only]
   py _tools\configure.py calendar --off "late winter" | --on "late winter"
   py _tools\configure.py calendar --dates met | --reset
+  py _tools\configure.py dice                    MCM's dice, which can roll another season
+                                                at each launch: on or off, and the chance
+  py _tools\configure.py dice on --chance 40 | dice off
   py _tools\configure.py name                    what the seasons are called
   py _tools\configure.py name "deep winter" "The Long Cold" | name "deep winter" --reset
   py _tools\configure.py place                   where the real weather comes from
@@ -49,6 +52,11 @@ GAMMA folder (use python in place of py if that is how your Python starts):
   py _tools\configure.py rain                    the weathers that rain, and whether the
                                                 winters take their rain out
   py _tools\configure.py rain --build | rain --off  take it out in the winters, or stop
+  py _tools\configure.py inverno                 what setting up Project INVERNO from its
+                                                archive would make; --install makes it
+  py _tools\configure.py order                   whether play.bat moves seasonal mods in
+                                                MO2's list
+  py _tools\configure.py order keep | order move  keep your load order as it is, or not
   py _tools\configure.py --advanced              the tabbed editor, not the guided setup
   py mods\<the mod>\_tools\configure.py install  put the tools in the GAMMA folder, or
                                                 update them there (configure.bat does it
@@ -1959,8 +1967,9 @@ class Scrolled(object):
 class App(object):
     """The setup in a window. Mods: MO2's mods on the left, as MO2 lists them; the chosen
     one's seasons, events and what it wins over on the right. Seasons: when each starts,
-    which are on, what each is called, and the dial the game draws for them. Changes are
-    held until Save."""
+    which are on, what each is called, the dial the game draws for them, the player's own
+    and the look of each season. Weather: the place it comes from. Changes are held until
+    Save."""
 
     def __init__(self, root, cal, inst):
         import tkinter as tk
@@ -2262,8 +2271,8 @@ class App(object):
             self.checks[p] = c
             self.label(_(WEATHER_TEXT[p]), GREY, indent=110, parent=box).grid(
                 row=i, column=1, sticky="w", padx=(8, 0))
-        self.label(_("play.bat checks the real weather at each launch. Without play.bat, or "
-                     "an internet connection, none of these is on."), GREY, indent=20,
+        self.label(_("play.bat checks the real weather at each launch. Offline, it goes by the "
+                     "last forecast it fetched, 16 days of it."), GREY, indent=20,
                    parent=box).grid(row=len(season.WEATHER_NAMES), column=0, columnspan=2,
                                     sticky="w", pady=(4, 0))
 
@@ -2298,7 +2307,7 @@ class App(object):
                   "starts the game.")), 1):
             self.label("%d. %s" % (n, line)).pack(anchor="w", pady=(0, 6))
         self.label(_("Or start from a preset. The GAMMA example sets up the seasonal mods "
-                     "that come with GAMMA, where you have them installed.")).pack(
+                     "these tools were made with, where you have them installed.")).pack(
                        anchor="w", pady=(10, 4))
         ttk.Button(self.side, text=_("Load preset..."), command=self.load_preset).pack(
             anchor="w")
@@ -4798,6 +4807,9 @@ GAMMA folder (use python in place of py if that is how your Python starts):
   py _tools\configure.py calendar summer=5-1 "deep winter=11-15" [--only]
   py _tools\configure.py calendar --off "late winter" | --on "late winter"
   py _tools\configure.py calendar --dates met | --reset
+  py _tools\configure.py dice                    MCM's dice, which can roll another season
+                                                at each launch: on or off, and the chance
+  py _tools\configure.py dice on --chance 40 | dice off
   py _tools\configure.py name                    what the seasons are called
   py _tools\configure.py name "deep winter" "The Long Cold" | name "deep winter" --reset
   py _tools\configure.py place                   where the real weather comes from
@@ -4814,6 +4826,11 @@ GAMMA folder (use python in place of py if that is how your Python starts):
   py _tools\configure.py rain                    the weathers that rain, and whether the
                                                 winters take their rain out
   py _tools\configure.py rain --build | rain --off  take it out in the winters, or stop
+  py _tools\configure.py inverno                 what setting up Project INVERNO from its
+                                                archive would make; --install makes it
+  py _tools\configure.py order                   whether play.bat moves seasonal mods in
+                                                MO2's list
+  py _tools\configure.py order keep | order move  keep your load order as it is, or not
   py _tools\configure.py --advanced              the tabbed editor, not the guided setup
   py mods\<the mod>\_tools\configure.py install  put the tools in the GAMMA folder, or
                                                 update them there (configure.bat does it

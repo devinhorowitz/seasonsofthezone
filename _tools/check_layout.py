@@ -12,7 +12,7 @@ seven rows when a full day needs nine, and the back button drifting inside the e
 panel.
 
 Both pages are checked, because they share a grid on purpose - the forecast and the
-calendar sit side by side in the launcher and are meant to read as one device seen twice.
+calendar are two faces of one app and are meant to read as one device seen twice.
 The calendar places its rows from a moving cursor rather than a fixed first-row y, so its
 rows are reconstructed here from the same constants the script uses; a rule drawn through
 one of them is invisible to a check that only reads the xml.

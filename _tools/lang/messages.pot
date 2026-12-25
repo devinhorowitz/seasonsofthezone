@@ -4596,7 +4596,7 @@ msgid "And on these kinds of weather at %s"
 msgstr ""
 
 #: configure.py
-msgid "play.bat checks the real weather at each launch. Without play.bat, or an internet connection, none of these is on."
+msgid "play.bat checks the real weather at each launch. Offline, it goes by the last forecast it fetched, 16 days of it."
 msgstr ""
 
 #: configure.py
@@ -4633,7 +4633,7 @@ msgid "Save, then start the game with play.bat. It switches the mods each time i
 msgstr ""
 
 #: configure.py
-msgid "Or start from a preset. The GAMMA example sets up the seasonal mods that come with GAMMA, where you have them installed."
+msgid "Or start from a preset. The GAMMA example sets up the seasonal mods these tools were made with, where you have them installed."
 msgstr ""
 
 #: configure.py
@@ -5878,6 +5878,9 @@ msgid ""
 "  py _tools\\configure.py calendar summer=5-1 \"deep winter=11-15\" [--only]\n"
 "  py _tools\\configure.py calendar --off \"late winter\" | --on \"late winter\"\n"
 "  py _tools\\configure.py calendar --dates met | --reset\n"
+"  py _tools\\configure.py dice                    MCM's dice, which can roll another season\n"
+"                                                at each launch: on or off, and the chance\n"
+"  py _tools\\configure.py dice on --chance 40 | dice off\n"
 "  py _tools\\configure.py name                    what the seasons are called\n"
 "  py _tools\\configure.py name \"deep winter\" \"The Long Cold\" | name \"deep winter\" --reset\n"
 "  py _tools\\configure.py place                   where the real weather comes from\n"
@@ -5894,6 +5897,11 @@ msgid ""
 "  py _tools\\configure.py rain                    the weathers that rain, and whether the\n"
 "                                                winters take their rain out\n"
 "  py _tools\\configure.py rain --build | rain --off  take it out in the winters, or stop\n"
+"  py _tools\\configure.py inverno                 what setting up Project INVERNO from its\n"
+"                                                archive would make; --install makes it\n"
+"  py _tools\\configure.py order                   whether play.bat moves seasonal mods in\n"
+"                                                MO2's list\n"
+"  py _tools\\configure.py order keep | order move  keep your load order as it is, or not\n"
 "  py _tools\\configure.py --advanced              the tabbed editor, not the guided setup\n"
 "  py mods\\<the mod>\\_tools\\configure.py install  put the tools in the GAMMA folder, or\n"
 "                                                update them there (configure.bat does it\n"

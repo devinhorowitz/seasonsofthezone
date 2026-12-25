@@ -1503,9 +1503,10 @@ def write_staged(season, staging=True):
 #
 # season.py runs before the game exists, so it reads MCM's own store: ui_mcm saves every
 # setting into gamedata/configs/axr_options.ltx under [mcm], one line per option as
-# "<tree>/<option> = <value>". Two files go the other way, written here and read by the
-# mod: season_mods.ltx (the season-scoped mods and their state, which the MCM page is
-# built from) and ui_mcm_seasons_mods.xml (their captions).
+# "<tree>/<option> = <value>". Four files go the other way, written here and read by the
+# game: season_mods.ltx (the season-scoped mods and their state, which the MCM pages are
+# built from), ui_mcm_seasons_mods.xml (their captions), season_calendar.ltx (the calendar
+# and the player's own) and ui_mcm_seasons_yours.xml (the captions of the player's own).
 #
 # Preferences only subtract: they can hold a mod back, never force one on out of season.
 def _axr_options():

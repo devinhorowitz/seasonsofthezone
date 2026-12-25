@@ -12,7 +12,7 @@ So a texture name resolves only if it is either
 
 and a name used by a 3t BUTTON needs all four suffixed ids declared, not the bare name.
 
-Names built by concatenation (`"sotz_gauge_" .. cycle`) cannot be read off the source, so
+Names built by concatenation (`"sotz_needle_" .. cycle`) cannot be read off the source, so
 the families are listed here explicitly and checked for completeness. That list is the
 thing to update when a new family appears.
 
@@ -110,7 +110,7 @@ def literal_uses():
       * InitTexture on a widget that came from Init3tButton is a FOUR-STATE use, even
         though the call looks identical to the one on a plain static. The widget the call
         is made on is what decides, so the Init3tButton assignments are collected first.
-      * a literal that is immediately concatenated - "sotz_gauge_" .. cycle - is a prefix,
+      * a literal that is immediately concatenated - "sotz_needle_" .. cycle - is a prefix,
         not a name. Only the family list can say what those expand to.
     """
     out = set()

@@ -1585,8 +1585,9 @@ class Calendar(object):
 #
 # A preset holds any of four parts of a setup. Loading replaces the parts chosen:
 #   calendar  - CALENDAR and NAMES: when each season starts, which are on, their names
-#   events    - OWN_SEASONS, EVENTS and PERIODS: what is added to the calendar
-#   mods      - TOGGLE_MODS: the mods on the calendar, and when each is on
+#   events    - OWN_SEASONS, SPELLS, EVENTS and PERIODS: what is added to the calendar
+#   mods      - TOGGLE_MODS and MCM_SETTINGS: the mods on the calendar, when each is on, and
+#               the MCM options that follow the season
 #   textures  - LAYOUT and SOUND_SRC: texture sets swapped from archives, the ambience mod
 # A mod this install does not have is left out, and an anchor it does not have is worked
 # out again, so a preset made on one install loads on another.
