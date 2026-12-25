@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.16.1 — 2026-12-25
+
+- **MCM's texts match the mod.** The Season option's Automatic says it follows the calendar, on
+  the real clock or the game's. The exact forecast covers Melancholy Weathers' plan, and PDA
+  notifications covers the messages about the weather turning. INVERNO's cold bites at -10 °C or
+  below, not only below it. The same in English and Russian.
+- **`configure.py --help` lists `dice`, `inverno` and `order`,** which already worked.
+- **Two unused icons are out,** 1.6 MB once installed.
+- **The README says how to set up on ROMEO,** and the README and guides are up to date and easier
+  to read.
+
 ## 2.16.0 — 2026-12-24
 
 - **The temperature is the real one, hour by hour.** The game's 14:00 now reads the real 14:00
