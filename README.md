@@ -252,20 +252,30 @@ follows from what its engine lacks.
 
 ### With ROMEO
 
-ROMEO, CLIKRΔD GROUP's repack built on GAMMA, hasn't been run with this mod yet. Where they
-meet:
+ROMEO, CLIKRΔD GROUP's repack built on GAMMA, runs with this mod. These notes are for its
+December 19, 2026 pack. The setup was checked on that pack's mod list, not in the game.
 
-- **Its soundscape**, Dark Signal Amplified, sits above GAMMA's Dark Signal. Make it the
-  source in `configure.bat`: under **Texture sets and ambient sound**, pick it in the list
-  beside **Ambient sound follows the season**. Or run
-  `py _tools\configure.py sound "<its name in MO2>"`. `season.py status` says when that is
-  needed.
-- **Its color grade**, Kumo's LUT, is applied after this mod's grade, so the two stack. If
-  the result is too strong, lower **Intensity** on MCM's Main page.
-- **RE:Done A-Life Performance** moves the new-game date a day earlier; the mod reads the
-  date from `alife.ltx`, so the game's own clock follows it.
-- **The PDA app** opens whichever way you like: from a PDA tab of its own, Mod App Creator's
-  tile, or a key from MCM's Main page.
+**Setting it up:** in MO2, pick ROMEO's profile first, since the tools work on the profile
+MO2 has selected. Then follow [Install](#install), and start the setup from
+**The GAMMA example**.
+
+- **Grass and trees** follow the season with nothing more to download. ROMEO uses GAMMA's own
+  grass mods, and the GAMMA example swaps them from the archives in MO2's downloads folder. The
+  first launch takes a few minutes to read those; later ones don't. Don't add another grass
+  pack on top: two at once fight over the same files.
+- **The PDA app** may have no tab, since ROMEO's own PDA, ZoneOS, takes over the tab strip. Set
+  a key for it: **Open the Seasons app** on MCM's Main page.
+- **INVERNO:** ROMEO uses Atmospherics, so take the INVERNO made for it, `Project INVERNO.7z`,
+  and let **Set up INVERNO...** in `configure.bat` unpack it
+  ([how](#optional-seasonal-snowfall)). It leaves out the puddle header that crashes winter
+  loads with Glossy Puddles Overhaul, which ROMEO ships. The full
+  [INVERNO 1.11](#inverno-111) needs Atmospherics off.
+- **Its ambient sound** comes from S.T.A.L.K.E.R. 2 - HoC - Ambience Sounds, which plays its
+  insects by script. **Ambient sound follows the season** can't reach those, so uncheck it.
+- **Its color grade**, a LUT, is applied after this mod's grade, so the two stack. If the
+  result is too strong, lower **Intensity** on MCM's Main page.
+- **REDone A-Life Performance** moves the new-game date a day earlier; the mod reads the date
+  from `alife.ltx`, so the game's own clock follows it.
 
 ### With Melancholy Weathers
 
@@ -617,7 +627,7 @@ INVERNO's ModDB page links to.
 
 **INVERNO with Glossy Puddles Overhaul.** INVERNO's texture part ships
 `gamedata\shaders\r3\settings_screenspace_PUDDLES.h`, written for stock SSS. Glossy Puddles
-Overhaul v2.1, which ROMEO ships, has its own copy, and its terrain shader needs it. Once
+Overhaul, which ROMEO ships, has its own copy, and its terrain shader needs it. Once
 INVERNO sits above Glossy in MO2 (above every footstep mod, say, or freshly installed at the
 top), INVERNO's copy wins, the terrain shader fails to compile, and every winter load
 crashes. There is no crash message; the log's last lines read

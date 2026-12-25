@@ -134,7 +134,7 @@ you disable the source mod, or set `SOUND_SRC` to `None`, the generated mod is d
 its files removed at the next launch.
 
 Because it sits directly above the source, a soundscape pack installed above the source
-wins those files back: ROMEO's Dark Signal Amplified, above GAMMA's Dark Signal, is one.
+wins those files back: Dark Signal Amplified Soundscape, above GAMMA's Dark Signal, is one.
 `py _tools\season.py status` names the pack. Make it the source in `configure.bat`
 (pick it beside **Ambient sound follows the season**) or with
 `py _tools\configure.py sound "<the pack>"`, and the generated mod moves above it at the
