@@ -3,9 +3,10 @@
 The config stays a Python file people can edit by hand. This rewrites only the tables that
 change, and inside them only the entries that changed: the rest of the file, comments
 included, stays as written. A new file is checked with season.py's own rules before it
-replaces the old one, and the old one is kept as seasons_config.py.bak. A save that could
-not keep every comment, and starting over from a file that could not be read, also keep a
-dated copy that no later save touches.
+replaces the old one. The old one is kept as seasons_config.py.bak, and with a date in its
+name in seasons_config-backups, which holds the last twenty. A save that could not keep every
+comment, and starting over from a file that could not be read, also keep a dated copy that no
+later save touches.
 
 Presets are whole setups kept under a name in _tools/presets/, as JSON: plain data, so a
 preset someone posts can be loaded without running anything they wrote. Loading one sets
@@ -34,6 +35,10 @@ from lang import _, N_, ngettext, pgettext
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "seasons_config.py")
+
+# the setups saved over, dated, in a folder beside the config: how many are kept
+BACKUPS = "seasons_config-backups"
+KEPT_BACKUPS = 20
 
 # as the date pickers list them and people type them; lang.month() is what to show
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -1490,6 +1495,39 @@ class Calendar(object):
         shutil.copyfile(self.path, dst)
         return os.path.basename(dst)
 
+    def _keep_dated(self):
+        """A dated copy of the file as it is in BACKUPS, and the newest KEPT_BACKUPS of those.
+        Only the files named as this names them are pruned: one the player puts there or
+        renames stays. The same setup isn't kept twice in a row, as after a save whose write
+        failed."""
+        folder = os.path.join(os.path.dirname(self.path), BACKUPS)
+        os.makedirs(folder, exist_ok=True)
+        stem = os.path.splitext(os.path.basename(self.path))[0]
+        named = re.compile(re.escape(stem) + r"-\d{8}-\d{6}(-\d+)?\.py")
+
+        def mine():
+            """oldest first: by the time in the name, then by the number after it"""
+            return sorted((f for f in os.listdir(folder) if named.fullmatch(f)),
+                          key=lambda f: [int(n) for n in re.findall(r"\d+", f[len(stem):])])
+        had = mine()
+        with open(self.path, "rb") as f:
+            now = f.read()
+        if had:
+            with open(os.path.join(folder, had[-1]), "rb") as f:
+                if f.read() == now:
+                    return
+        base = os.path.join(folder, "%s-%s" % (stem, _stamp()))
+        dst, n = base + ".py", 1
+        while os.path.exists(dst):
+            dst, n = "%s-%d.py" % (base, n), n + 1
+        season.replace_file(dst, now)
+        for f in mine()[:-KEPT_BACKUPS]:
+            try:
+                _writable(os.path.join(folder, f))
+                os.remove(os.path.join(folder, f))
+            except OSError:
+                pass
+
     def encode(self, text):
         """(`text` as this file's bytes - its encoding, line ends and BOM - and None), or
         (None, why not) when its encoding can't hold it. Python reads a file by the coding
@@ -1541,7 +1579,11 @@ class Calendar(object):
                 bak = self.path + ".bak"
                 _writable(bak)
                 shutil.copyfile(self.path, bak)
-                notes.append(_("The previous file is %s.") % os.path.basename(bak))
+                self._keep_dated()
+                notes.append(_("The previous file is %(file)s, and the last %(n)d are in "
+                               "%(folder)s.")
+                             % {"file": os.path.basename(bak), "folder": BACKUPS,
+                                "n": KEPT_BACKUPS})
                 if not kept:
                     notes.append(_("Comments inside the tables could not be kept, because of "
                                    "how they were laid out; %s has them, and no later save "

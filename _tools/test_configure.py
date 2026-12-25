@@ -336,6 +336,67 @@ def t_what_was_written_by_hand_is_kept():
     return "every hand-written line and comment kept, and the old file in .bak"
 
 
+@case
+def t_the_last_twenty_setups_are_kept():
+    """A save keeps the setup it replaces with the time in its name, and the newest twenty;
+    a file of the player's own in that folder stays, a copy that can't be made is no save."""
+    import stat
+    import config_edit as ce
+    was_stamp, was_replace = ce._stamp, ce.season.replace_file
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "seasons_config.py")
+        folder = os.path.join(d, ce.BACKUPS)
+        io.open(path, "w", encoding="utf-8", newline="").write(HAND)
+        texts = []
+
+        def save(n, stamp):
+            """the nth save, at `stamp`: a new event on its own day"""
+            ce._stamp = lambda: stamp
+            texts.append(open(path, "rb").read())
+            cal = ce.Calendar(path)
+            cal.events["event_%d" % n] = ((1, 1 + n % 28), (1, 2 + n % 28))
+            return cal.save()
+        try:
+            ok, said = save(0, "20261225-183100")
+            kept = os.listdir(folder)
+            assert ok and kept == ["seasons_config-20261225-183100.py"], (said, kept)
+            assert open(os.path.join(folder, kept[0]), "rb").read() == HAND.encode("utf-8")
+            assert any("seasons_config.py.bak" in l and "last 20" in l and ce.BACKUPS in l
+                       for l in said), said
+            mine = ["before the big change.py", "seasons_config-20200101-000000.py.keep"]
+            for f in mine:
+                io.open(os.path.join(folder, f), "w").write("mine")
+            os.chmod(os.path.join(folder, kept[0]), stat.S_IREAD)
+            # eleven within a second, then a day apart
+            for n in range(1, 24):
+                stamp = "20261226-120000" if n < 12 else "202701%02d-090000" % n
+                ok, said = save(n, stamp)
+                assert ok, said
+            kept = [f for f in os.listdir(folder) if f not in mine]
+            assert len(kept) == 20 and set(mine) <= set(os.listdir(folder)), sorted(kept)
+            have = {open(os.path.join(folder, f), "rb").read() for f in kept}
+            assert have == set(texts[-20:]), "not the newest twenty: %s" % sorted(kept)
+            assert open(path + ".bak", "rb").read() == texts[-1]
+
+            # the write fails: nothing saved; the same setup isn't kept twice at the next try
+            def full(p, data):
+                if p == path:
+                    raise OSError(28, "No space left on device")
+                return was_replace(p, data)
+            ce.season.replace_file = full
+            before = open(path, "rb").read()
+            assert not save(24, "20270201-090000")[0] and open(path, "rb").read() == before
+            ce.season.replace_file = was_replace
+            ok, said = save(24, "20270201-090100")
+            assert ok, said
+            twice = [f for f in os.listdir(folder)
+                     if open(os.path.join(folder, f), "rb").read() == before]
+            assert twice == ["seasons_config-20270201-090000.py"], twice
+        finally:
+            ce._stamp, ce.season.replace_file = was_stamp, was_replace
+    return "the newest twenty, eleven of one second too; two files of the player's own stay"
+
+
 GHOUL = '''LAYOUT = {}
 TOGGLE_MODS = {
     "Winter Pack": {

@@ -2753,8 +2753,8 @@ msgstr "Не сохранено: seasons_config.py доступен только
 
 #: config_edit.py
 #, python-format
-msgid "The previous file is %s."
-msgstr "Предыдущая версия файла: %s."
+msgid "The previous file is %(file)s, and the last %(n)d are in %(folder)s."
+msgstr "Предыдущая версия файла: %(file)s, последние версии (%(n)d) лежат в %(folder)s."
 
 #: config_edit.py
 #, python-format
@@ -6092,7 +6092,7 @@ msgid ""
 "Mod names are as MO2's mod list shows them; a name with a space goes in quotes. --above\n"
 "is the mod a seasonal mod wins over, worked out from the files they share when left out.\n"
 "Every change is checked with season.py's rules before it is written, and the previous\n"
-"file is kept as seasons_config.py.bak.\n"
+"file is kept as seasons_config.py.bak, the last twenty in seasons_config-backups.\n"
 msgstr ""
 "configure.bat открывает окно. То же самое можно сделать командами, запуская их\n"
 "в папке GAMMA (пишите python вместо py, если ваш Python запускается так):\n"
@@ -6167,7 +6167,8 @@ msgstr ""
 "Имена модов — как в списке модов MO2; имя с пробелом пишется в кавычках. --above —\n"
 "мод, перекрываемый сезонным модом; если не указан, он определяется по файлам,\n"
 "общим для обоих модов. Каждое изменение перед записью проверяется по правилам\n"
-"season.py, а прежний файл сохраняется как seasons_config.py.bak.\n"
+"season.py, а прежний файл сохраняется как seasons_config.py.bak; последние\n"
+"двадцать лежат в seasons_config-backups.\n"
 
 #: configure.py
 msgid "Set up Seasons of the Zone. With no command, opens the window."
@@ -7079,8 +7080,8 @@ msgstr "Показать, что сделает play.bat..."
 #. Save is the button's name; %s is the file it writes
 #: guide.py
 #, python-format
-msgid "Save writes %s; the file it replaces is kept beside it as seasons_config.py.bak."
-msgstr "Кнопка «Сохранить» записывает %s; файл, который она заменяет, остаётся рядом как seasons_config.py.bak."
+msgid "Save writes %s; the file it replaces is kept beside it as seasons_config.py.bak, and the last twenty in seasons_config-backups."
+msgstr "Кнопка «Сохранить» записывает %s; файл, который она заменяет, остаётся рядом как seasons_config.py.bak, а последние двадцать лежат в seasons_config-backups."
 
 #: guide.py
 msgid "Texture sets"

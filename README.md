@@ -572,7 +572,8 @@ to switch.
 
 To stop switching a mod, uncheck it on the Seasonal mods step, or run
 `py _tools\configure.py remove "<mod>"`. `play.bat` then leaves it as it is in MO2. Every
-save keeps the previous file as `seasons_config.py.bak`, to go back to.
+save keeps the previous file as `seasons_config.py.bak`, and the last twenty in
+`_tools\seasons_config-backups`, to go back to.
 
 ![The Winter page, with a checkbox for each seasonal mod on in winter](docs/images/mcm-season-winter.png)
 

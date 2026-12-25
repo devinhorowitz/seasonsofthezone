@@ -160,7 +160,7 @@ ships any of the same files; when another seasonal mod on in the same season sha
 `add` names it and leaves the choice to you.
 
 Every save checks the result with `season.py`'s own rules first, keeps the previous file
-as `seasons_config.py.bak`, and rewrites only the entries that changed, so comments and
+as `seasons_config.py.bak` and dated in `seasons_config-backups`, and rewrites only the entries that changed, so comments and
 anything written by hand stay as they were. A save that can't keep every comment - one
 inside a table written on a single line, say - also keeps a dated copy that no later save
 touches, and says where. The tool refuses rather than guess: a file saved in an encoding it
@@ -171,6 +171,12 @@ message saying what to do.
 **Undoing a save:** `seasons_config.py.bak`, next to it in `_tools`, is the file as it was
 before the last save. Close `configure.bat`, delete `seasons_config.py` and rename the
 `.bak` to `seasons_config.py`.
+
+**Going back further:** the setups before that one are in `_tools\seasons_config-backups`,
+named for the day and time each was saved over: `seasons_config-20261225-183100.py` is the setup
+you had until 18:31 on December 25. Copy one over `seasons_config.py` in `_tools`, with
+`configure.bat` closed. The newest twenty are kept. To keep one for good, rename it: files with
+a name of your own in that folder are never deleted.
 
 ---
 
