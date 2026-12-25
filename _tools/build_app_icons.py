@@ -11,9 +11,8 @@ texture_descr, laid out the way MAC's own ui_icon_apps.xml lays its out:
 
 The art is deliberately NOT the year dial. The dial carries season names and day counts
 that are legible at 200px on the PDA page and complete mud at the ~48px a launcher tile
-gets. These are the same instruments with everything unreadable stripped out: a ring with
-the live season lit, and the barometer. The barometer's tile is from when Forecast had one
-of its own; the app has one tile now, the ring.
+gets. The tile is the same instrument with everything unreadable stripped out: a ring with
+the live season lit.
 
   python build_app_icons.py --preview    contact sheet to look at
   python build_app_icons.py --write      the .dds files and the texture_descr
@@ -49,11 +48,6 @@ SEASONS = [
     ("winter_snow", (176, 182, 188, 255)),
     ("late_winter", (190, 178, 146, 255)),
 ]
-
-# storm / change / fair, as on the forecast page's gauge
-BANDS = [(0.00, 0.34, (116, 138, 158, 255)),
-         (0.34, 0.68, AMBER),
-         (0.68, 1.00, (226, 232, 220, 255))]
 
 
 def polar(cx, cy, deg, r):
@@ -102,33 +96,6 @@ def year_cell(active):
                    outline=INK, width=int(2.5 * s))
 
     needle(dr, cx, cy, -90.0 + (idx + 0.5) * step, r_in - 6, s)
-    return im.resize((CELL, CELL), Image.LANCZOS)
-
-
-def forecast_cell():
-    """The barometer, stripped of the fine ticks that vanish at tile size."""
-    s = SS
-    im = Image.new("RGBA", (CELL * s, CELL * s), (0, 0, 0, 0))
-    dr = ImageDraw.Draw(im)
-    cx = CELL * s // 2
-    cy = int(CELL * s * 0.62)
-    a0, a1 = 160.0, 380.0
-    span = a1 - a0
-    r_out, r_in = 116, 84
-    mid = (r_out + r_in) // 2
-
-    for f0, f1, col in BANDS:
-        dr.arc([cx - mid * s, cy - mid * s, cx + mid * s, cy + mid * s],
-               a0 + span * f0, a0 + span * f1, fill=col, width=int((r_out - r_in) * s))
-    for r in (r_out, r_in):
-        dr.arc([cx - r * s, cy - r * s, cx + r * s, cy + r * s],
-               a0, a1, fill=INK, width=int(2.5 * s))
-    # three ticks only: the band joins
-    for f in (0.0, 0.34, 0.68, 1.0):
-        a = a0 + span * f
-        dr.line([polar(cx, cy, a, (r_in - 4) * s), polar(cx, cy, a, (r_in - 22) * s)],
-                fill=(236, 240, 234, 235), width=int(4 * s))
-    needle(dr, cx, cy, a0 + span * 0.60, r_in - 12, s)
     return im.resize((CELL, CELL), Image.LANCZOS)
 
 
@@ -184,8 +151,7 @@ ENTRY = ('\t<file name="%s">\n'
 
 def build():
     """(texture file stem, declared id base, the 256px cell)."""
-    out = [("ui_sotz_app_forecast", "sotz_app_forecast", forecast_cell()),
-           ("ui_sotz_app_back", "sotz_app_back", back_cell())]
+    out = [("ui_sotz_app_back", "sotz_app_back", back_cell())]
     for key, _ in SEASONS:
         out.append(("ui_sotz_app_year_" + key, "sotz_app_year_" + key, year_cell(key)))
     return out
