@@ -646,6 +646,22 @@ def t_where_the_textures_are_is_named():
 
 
 @case
+def t_a_particle_s_textures_are_read_wherever_its_file_is():
+    """The particles loose in MO2's overwrite, or in the game's own folder, in place of the
+    mod with the script: the textures they draw with are looked for the same."""
+    for label, home in (("overwrite", lambda d: os.path.join(d, "overwrite")),
+                        ("the game's folder", game_folder)):
+        with tempfile.TemporaryDirectory() as d:
+            install_textured(d)
+            to = os.path.join(home(d), "gamedata")
+            os.makedirs(to, exist_ok=True)
+            shutil.move(mod(d, "INVERNO mechanics", "particles"), os.path.join(to, "particles"))
+            rc, out = run(d, "status", "--season", "autumn")
+            assert rc == 0 and TEX_SAID in out and TEX_FIX in out, (label, out)
+    return "in overwrite, and in the game's own folder: the same four named"
+
+
+@case
 def t_a_db_that_can_t_be_read_keeps_it_quiet():
     """A .db the game would look in that can't be read may have the textures, so nothing
     is said. Thumbs.db is not one."""

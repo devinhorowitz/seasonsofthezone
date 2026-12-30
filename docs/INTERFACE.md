@@ -18,7 +18,7 @@ season shifts during play, and MCM can turn it off.
 
 ## Main
 
-![The Main page, showing the year dial](images/mcm-main.png)
+![The top of the Main page: the key that opens the app, and the year dial](images/mcm-main.png)
 
 At the top, under the summary, two lines show what the PDA app needs:
 
@@ -48,6 +48,8 @@ The dial's colors are each season's own color grade, so it also shows what the g
 graded towards. It follows the calendar and ignores the pin below it. With a calendar of
 your own the dial is redrawn for your dates; when it could not be drawn (that needs
 Pillow, see [CONFIGURING.md](CONFIGURING.md#calendar)) it is left out.
+
+![Below the dial: the season, the dice, the calendar's clock and the intensity](images/mcm-main-season.png)
 
 Below the dial:
 
@@ -289,6 +291,8 @@ image, so the page never logs *Can't find texture*.
 What is about to happen, on the game clock. It fits on one screen with no scrolling.
 
 ![Forecast, with the ecologists telling this stalker nothing](images/pda-forecast.png)
+
+This is the window the app's own key opens. In the PDA, the tab bar is above the same page.
 
 ### What it shows
 

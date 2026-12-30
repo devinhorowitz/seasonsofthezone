@@ -7619,6 +7619,14 @@ msgid "Couldn't install %(mod)s: %(error)s. Nothing was installed."
 msgstr ""
 
 #: fetch_weather.py
+msgid "The proxy set on this PC has an address that can't be used, so the weather was fetched without it. See Windows' proxy settings, or the HTTPS_PROXY variable."
+msgstr ""
+
+#: fetch_weather.py
+msgid "This PC sends it through a proxy: check that the proxy is running, and is an HTTP one. See Windows' proxy settings, or the HTTPS_PROXY variable."
+msgstr ""
+
+#: fetch_weather.py
 msgctxt "sky"
 msgid "clear"
 msgstr ""
@@ -7750,7 +7758,7 @@ msgid_plural "weather is under %dh old, not refetching"
 msgstr[0] ""
 msgstr[1] ""
 
-#. %(error)s is the kind of error, as Python names it
+#. %(error)s is the error, as Python words it
 #: fetch_weather.py
 #, python-format
 msgid "%(place)s's climate is unavailable (%(error)s) - days without a reading will use Chornobyl's"

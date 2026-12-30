@@ -11,6 +11,10 @@
 # Windows only; CRLF on checkout everywhere.
 *.bat text eol=crlf
 
+# Written with LF by build_messages.py, and compared byte for byte by its check.
+*.po  text eol=lf
+*.pot text eol=lf
+
 *.script text
 *.ltx    text
 *.xml    text

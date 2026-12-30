@@ -220,7 +220,7 @@ fw.get = edge
         # a forecast with no day at all is a failed fetch, not a crash
         rc, out = drive(d, FAKE_WEB + edge + 'DAYS["temperature_2m_max"] = [None] * 3\n'
                         'sys.argv = ["x", "--force"]\nfw.main()\n', env=ONLINE)
-        assert rc == 0 and "weather unavailable (ValueError)" in out, out
+        assert rc == 0 and "weather unavailable (ValueError: no day has values)" in out, out
     return "2 of 3 days kept when the last is null; a forecast of nulls reads as unavailable"
 
 
@@ -584,6 +584,108 @@ def t_a_launch_without_a_connection_keeps_the_forecast_it_has():
         finally:
             fw.OUTS, fw.OUT = was
     return "a frost five days after the fetch still counted; none past the last kept day"
+
+
+# open-meteo's forecast from a server on this PC, so the real urllib is what fetches
+OWN_SITE = r'''
+import http.server, json, threading
+HITS = []
+
+class Site(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        HITS.append(self.path)
+        body = json.dumps({"daily": {"time": ["2026-09-25"], "temperature_2m_max": [18.4],
+                                     "temperature_2m_min": [7.5],
+                                     "weather_code": [2]}}).encode()
+        self.send_response(429 if CODE.get("busy") else 200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+CODE = {}
+site = http.server.HTTPServer(("127.0.0.1", 0), Site)
+threading.Thread(target=site.serve_forever, daemon=True).start()
+import fetch_weather as fw
+fw.URL = "http://127.0.0.1:%d/v1/forecast?a=%%s&b=%%s&c=%%d" % site.server_port
+sys.argv = ["x", "--force"]
+'''
+
+
+def through(proxy):
+    """The environment of a PC whose proxy is `proxy`, or that has none."""
+    env = {k: v for k, v in ONLINE.items() if not k.lower().endswith("_proxy")}
+    # one is always set: with none in the environment, Python reads Windows' own setting
+    return dict(env, **({"http_proxy": proxy} if proxy else {"ftp_proxy": "127.0.0.1:9"}))
+
+
+@case
+def t_a_failed_fetch_says_why():
+    """It named the kind of error alone, URLError, which a firewall, a wrong clock and no
+    connection share."""
+    fail = """
+import urllib.error
+def broken(url, timeout=12):
+    raise ERROR
+fw.get = broken
+fw.main()
+"""
+    with tempfile.TemporaryDirectory() as d:
+        sandbox(d)
+        for error, says in (
+                ('urllib.error.URLError(OSError(11001, "getaddrinfo\\nfailed"))',
+                 "weather unavailable (URLError: [Errno 11001] getaddrinfo failed) - "),
+                ('urllib.error.HTTPError("u", 429, "Too Many Requests", {}, None)',
+                 "weather unavailable (HTTPError: HTTP Error 429: Too Many Requests) - "),
+                ("TimeoutError()", "weather unavailable (TimeoutError) - "),
+                ('ValueError("x" * 900)', "(ValueError: %s) - " % ("x" * 200))):
+            rc, out = drive(d, OWN_SITE + fail.replace("ERROR", error), env=through(None))
+            assert rc == 0 and says in out and "proxy" not in out, (says, out)
+    return "the error's own words on one line, 200 characters of them at most"
+
+
+@case
+def t_a_proxy_address_nothing_can_use_is_gone_around():
+    """A port that is no number stopped every fetch with InvalidURL. Nothing can have gone
+    through such a proxy, so the weather comes without it, and the line that says so leaves
+    out the address, which can hold a password."""
+    done = "fw.main()\nprint('hits', len(HITS))\n"
+    with tempfile.TemporaryDirectory() as d:
+        ltx = sandbox(d)
+        for proxy in ("http://me:hunter2@127.0.0.1:port", "http:/me:hunter2@127.0.0.1:80"):
+            if os.path.exists(ltx):
+                os.remove(ltx)
+            rc, out = drive(d, OWN_SITE + done, env=through(proxy))
+            assert rc == 0 and "high 18.4 low 7.5" in out and "hits 1" in out, (proxy, out)
+            assert "address that can't be used" in out and "hunter2" not in out, (proxy, out)
+            assert sections(ltx)["weather"]["high"] == "18.4", proxy
+        # the control: no proxy, and nothing said of one
+        rc, out = drive(d, OWN_SITE + done, env=through(None))
+        assert rc == 0 and "hits 1" in out and "proxy" not in out, out
+    return "a port that is no number, and no host: fetched, said once, no password shown"
+
+
+@case
+def t_a_proxy_that_does_not_answer_is_not_gone_around():
+    """Its owner may mean it to hide this PC's address, so the fetch fails, and says to look
+    at the proxy. An error the site itself answered with says nothing of the proxy."""
+    done = "fw.main()\nprint('hits', len(HITS))\n"
+    with tempfile.TemporaryDirectory() as d:
+        sandbox(d)
+        rc, out = drive(d, "import socket\ns = socket.socket()\ns.bind(('127.0.0.1', 0))\n"
+                        "import os\nos.environ['http_proxy'] = 'http://me:hunter2@127.0.0.1:%d'"
+                        " % s.getsockname()[1]\n" + OWN_SITE + done, env=through(None))
+        assert rc == 0 and "weather unavailable (URLError: " in out and "hits 0" in out, out
+        assert "check that the proxy is running" in out and "hunter2" not in out, out
+        # the site as its own proxy: it is reached, and answers with an error
+        rc, out = drive(d, OWN_SITE + "import os\nos.environ['http_proxy'] = "
+                        "'http://127.0.0.1:%d' % site.server_port\nCODE['busy'] = True\n"
+                        + done, env=through(None))
+        assert rc == 0 and "HTTPError: HTTP Error 429" in out and "hits 1" in out, out
+        assert "check that the proxy" not in out, out
+    return "left alone and named when it doesn't answer; not blamed for the site's own error"
 
 
 if __name__ == "__main__":

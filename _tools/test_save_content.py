@@ -292,6 +292,51 @@ def t_the_file_list_of_a_db_is_read_packed_or_not():
 
 
 @case
+def t_the_file_list_of_a_db_is_unpacked_once():
+    """The list is kept by what it is, not by the file's name, size and time: read again it
+    isn't unpacked, one changed is, and a cache that is damaged costs a launch nothing but
+    the time."""
+    count, unpack, kept = [], season.lzhuf_unpack, season.DB_LISTS
+    names = ["textures/a/%03d.dds" % i for i in range(120)]
+
+    def read(p):
+        """What db_files() gives in a launch of its own, and how many lists it unpacked."""
+        season._db_lists, count[:] = None, []
+        return season.db_files(p), len(count)
+
+    try:
+        season.lzhuf_unpack = lambda src: count.append(1) or unpack(src)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.db")
+            season.DB_LISTS = os.path.join(d, "_baseline", "lists.json")
+            xdb(p, names, True)
+            assert read(p) == (names, 1) and not os.path.exists(os.path.dirname(season.DB_LISTS))
+            assert read(p) == (names, 1), "with no folder to keep it in"
+            os.makedirs(os.path.dirname(season.DB_LISTS))
+            assert read(p) == (names, 1) and read(p) == (names, 0), "unpacked again"
+            st = os.stat(p)
+            for i in range(200, 400):                       # one that packs as small
+                other = names[:-1] + ["textures/a/%d.dds" % i]
+                xdb(p, other, True)
+                if os.path.getsize(p) == st.st_size:
+                    break
+            else:
+                raise AssertionError("no changed list of the same size to try")
+            os.utime(p, (st.st_atime, st.st_mtime))
+            assert read(p) == (other, 1) and read(p) == (other, 0), "the old list for the new"
+            good = json.loads(io.open(season.DB_LISTS).read())
+            assert len(good) == 2 and not os.path.exists(season.DB_LISTS + ".tmp"), len(good)
+            for bad in ("", "[1, 2]", "{\"a\":", json.dumps({k: 5 for k in good}),
+                        json.dumps({k: "not base64" for k in good}),
+                        json.dumps({k: v[:40] for k, v in good.items()})):
+                io.open(season.DB_LISTS, "w").write(bad)
+                assert read(p) == (other, 1) and read(p) == (other, 0), bad[:40]
+    finally:
+        season.lzhuf_unpack, season.DB_LISTS, season._db_lists = unpack, kept, None
+    return "once; again when changed at the same size and time; six damaged caches passed over"
+
+
+@case
 def t_each_kind_of_file_that_ties_a_save_is_found():
     with tempfile.TemporaryDirectory() as d:
         install(d, config(False))

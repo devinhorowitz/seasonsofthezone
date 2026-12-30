@@ -1063,7 +1063,7 @@ def cmd_place(a):
         except Exception as e:
             fail(_("Couldn't reach open-meteo.com to look it up (%(error)s). Give its "
                    "coordinates instead, like %(example)s.")
-                 % {"error": type(e).__name__, "example": "--at 50.45 30.52 --name Kyiv"})
+                 % {"error": fw.reason(e), "example": "--at 50.45 30.52 --name Kyiv"})
         print("  " + fw.places_credit())
         if not found:
             fail(_("No place called \"%s\" was found. Try another spelling, or give its "

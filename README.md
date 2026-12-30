@@ -575,7 +575,7 @@ To stop switching a mod, uncheck it on the Seasonal mods step, or run
 save keeps the previous file as `seasons_config.py.bak`, and the last twenty in
 `_tools\seasons_config-backups`, to go back to.
 
-![The Winter page, with a checkbox for each seasonal mod on in winter](docs/images/mcm-season-winter.png)
+![The Winter page, with a checkbox for each seasonal mod on in winter](docs/images/mcm-season-winter-mods.png)
 
 *The packs shown are third-party texture mods, not included here.*
 

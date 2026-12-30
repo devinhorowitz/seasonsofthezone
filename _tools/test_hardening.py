@@ -456,6 +456,111 @@ def t_a_mod_set_to_win_through_another_is_not_a_note():
 
 
 @case
+def t_a_clash_is_found_from_folder_listings():
+    """The check asked the disk for each file of each seasonal mod in each mod above it, a
+    million times on an install of 976 mods. It lists the folders they share now, once each,
+    and finds the same files: the plain way is the reference here."""
+    import random
+    import season
+    rnd = random.Random(7)
+    names = ["textures", "Textures", "lfo", "LFO", "a.dds", "A.DDS", "b.dds", "maps", "x"]
+    checked = found = 0
+    with tempfile.TemporaryDirectory() as d:
+        tops = [os.path.join(d, "mod%d" % i) for i in range(12)]
+        for top in tops[:-1]:                           # the last one has no folder at all
+            os.makedirs(top)
+            for _ in range(rnd.randint(1, 25)):
+                rel = [rnd.choice(names) for _ in range(rnd.randint(1, 4))]
+                p = os.path.join(top, *rel)
+                try:                                    # "x" is a file here, a folder there
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    io.open(p, "a").close()
+                except OSError:
+                    pass
+        listings, asked, real = season._Listings(), [], os.scandir
+        season.os.scandir = lambda p: asked.append(p) or real(p)
+        try:
+            for a in tops:
+                tree = {}
+                for r, _, fs in os.walk(a):
+                    rel = "" if r == a else os.path.relpath(r, a)
+                    if fs:
+                        tree[rel] = [os.path.join(rel, f) for f in fs]
+                del asked[:]
+                for b in tops:
+                    want = {p for ps in tree.values() for p in ps
+                            if os.path.isfile(os.path.join(b, p))}
+                    got = listings.having(b, tree)
+                    assert got == want, (a, b, sorted(got ^ want))
+                    checked, found = checked + 1, found + len(want)
+                assert len(asked) == len(set(asked)), "a folder was listed twice"
+            for b in tops:                              # all of it again, from memory
+                del asked[:]
+                listings.having(b, tree)
+                assert not asked, asked
+        finally:
+            season.os.scandir = real
+    assert found > 100, found
+    return "%d pairs of mods, %d shared files, as the disk itself says" % (checked, found)
+
+
+@case
+def t_files_the_same_byte_for_byte_are_no_clash():
+    """A difference past the first piece read counts, and so does a file that is shorter."""
+    import season
+    big = bytes(range(256)) * 1200                      # 300 KB, past the first piece
+    with tempfile.TemporaryDirectory() as d:
+        def made(name, data):
+            p = os.path.join(d, name)
+            with io.open(p, "wb") as f:
+                f.write(data)
+            return p
+        a = made("a", big)
+        same = {n: season._same_file(a, made(n, data)) for n, data in (
+            ("copy", big), ("first byte", b"x" + big[1:]), ("last byte", big[:-1] + b"x"),
+            ("just past the piece", big[:65536] + b"x" + big[65537:]), ("shorter", big[:-1]))}
+        assert same.pop("copy") and not any(same.values()), same
+        assert season._same_file(made("e", b""), made("f", b"")), "two empty files"
+        assert not season._same_file(a, os.path.join(d, "gone")), "a file that isn't there"
+    return "a copy is; one off at the start, at the end, past the first piece or short is not"
+
+
+@case
+def t_files_hashed_side_by_side_come_out_as_one_by_one():
+    """What is staged is known by its files' hashes, so each has to be its own file's:
+    sizes on both sides of the piece read at a time, more files than are hashed at once,
+    and two of one size and one time that differ."""
+    import hashlib
+    import season
+    piece, season.HASH_PIECE = season.HASH_PIECE, 4096
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            want = {}
+            for i in range(60):
+                size = (0, 1, 4095, 4096, 4097, 8192, 50000 + i)[i % 7]
+                rel = "%s/f%02d.dds" % (("a", "b/c")[i % 2], i)
+                data = (b"%d " % i * (size // 2 + 1))[:size]
+                p = os.path.join(d, *rel.split("/"))
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with io.open(p, "wb") as f:
+                    f.write(data)
+                os.utime(p, (STAMP, STAMP))
+                want[rel] = hashlib.md5(data).hexdigest()
+            got = season.hashes(d)
+            assert got == want, [k for k in want if got.get(k) != want[k]]
+            assert got["a/f04.dds"] != got["b/c/f11.dds"], "two files of one size and time"
+            assert season.hashes(os.path.join(d, "gone")) == {}, "a folder that isn't there"
+            try:
+                season.md5_each([os.path.join(d, "a", "f00.dds"), os.path.join(d, "gone")])
+                raise AssertionError("a file that can't be read went by without a word")
+            except OSError:
+                pass
+    finally:
+        season.HASH_PIECE = piece
+    return "60 files, empty to 12 pieces, each its own hash; one that can't be read is said"
+
+
+@case
 def t_every_seasonal_mod_has_a_section_and_a_checkbox_of_its_own():
     """Mods whose names differ only in punctuation, long names that start alike, and names in
     letters the game's files can't hold got one key between them, so season_mods.ltx had a

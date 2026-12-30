@@ -24,12 +24,14 @@ exits 0. Without a usable file the game falls back to climate normals and says s
 """
 import bisect
 import datetime
+import http.client
 import io
 import json
 import os
 import re
 import sys
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -85,6 +87,8 @@ NORMAL_YEARS = 10
 
 REFRESH_HOURS = 6
 TIMEOUT = 12
+# the most of an error's own words a line here shows
+REASON_CHARS = 200
 # the hours of the sky [hourly] keeps, from the one the fetch runs in
 HOURS = 24
 
@@ -108,13 +112,64 @@ WMO = [
 ]
 
 
+# get() went around a proxy address that can't be one
+PROXY_SKIPPED = False
+
+
+def proxied(url):
+    """Whether this PC sends `url` through a proxy: Windows' proxy setting, or HTTPS_PROXY."""
+    parts = urllib.parse.urlsplit(url)
+    try:
+        return bool(urllib.request.getproxies().get(parts.scheme)
+                    and not urllib.request.proxy_bypass(parts.hostname))
+    except (OSError, ValueError):
+        return False
+
+
 def get(url, timeout=TIMEOUT):
     """JSON from open-meteo. SEASONS_OFFLINE set stands for no connection, as the tests
-    and anyone who wants nothing sent use it."""
+    and anyone who wants nothing sent use it.
+
+    A proxy address Python can't read, like 127.0.0.1:port, is one nothing ever went
+    through, so the fetch goes without it. One that reads but doesn't answer stays in
+    charge: going around it would show the site an address its owner may mean to hide."""
+    global PROXY_SKIPPED
     if os.environ.get("SEASONS_OFFLINE"):
         raise OSError("offline")
-    with urllib.request.urlopen(url, timeout=timeout) as r:
+    try:
+        r = urllib.request.urlopen(url, timeout=timeout)
+    except (http.client.InvalidURL, ValueError):
+        if not proxied(url):
+            raise
+        PROXY_SKIPPED = True
+        r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+            url, timeout=timeout)
+    with r:
         return json.load(r)
+
+
+def reason(e):
+    """Why a fetch failed, on one line: the kind of error, as Python names it, and what it
+    says, "URLError: [Errno 11001] getaddrinfo failed". A player's screenshot of the kind
+    alone doesn't tell a firewall from a wrong clock."""
+    said = getattr(e, "reason", None) if type(e) is urllib.error.URLError else None
+    text = " ".join(str(said or e).split())
+    return "%s: %s" % (type(e).__name__, text[:REASON_CHARS]) if text else type(e).__name__
+
+
+def proxy_lines(e=None):
+    """What to say about this PC's proxy, if anything: one get() went around, or, after the
+    error `e`, one the fetch went through. An HTTP error is the site's own answer, so the
+    proxy works. The address isn't shown: it can hold a password."""
+    if PROXY_SKIPPED:
+        return [_("The proxy set on this PC has an address that can't be used, so the "
+                  "weather was fetched without it. See Windows' proxy settings, or the "
+                  "HTTPS_PROXY variable.")]
+    if (isinstance(e, (OSError, http.client.HTTPException))
+            and not isinstance(e, urllib.error.HTTPError) and proxied(URL)):
+        return [_("This PC sends it through a proxy: check that the proxy is running, and is "
+                  "an HTTP one. See Windows' proxy settings, or the HTTPS_PROXY variable.")]
+    return []
 
 
 def code_to_cycle(code):
@@ -585,10 +640,10 @@ def main():
                 norms = normals(place["lat"], place["lon"])
                 looked_up = True
             except Exception as e:
-                # translators: %(error)s is the kind of error, as Python names it
+                # translators: %(error)s is the error, as Python words it
                 print("  " + _("%(place)s's climate is unavailable (%(error)s) - days without "
                                "a reading will use Chornobyl's")
-                      % {"place": shown_name(place["name"]), "error": type(e).__name__})
+                      % {"place": shown_name(place["name"]), "error": reason(e)})
 
     try:
         payload = fetch(place)
@@ -597,16 +652,17 @@ def main():
         # Never the reason a launch fails. A file for another place is not kept, though:
         # the game would show that place's weather under this one's name.
         if same:
-            print("  " + _("weather unavailable (%s) - keeping what is there")
-                  % type(e).__name__)
+            print("  " + _("weather unavailable (%s) - keeping what is there") % reason(e))
         else:
             print("  " + _("weather unavailable (%(error)s) - the game models %(place)s's day "
                            "until a reading comes")
-                  % {"error": type(e).__name__, "place": shown_name(place["name"])})
+                  % {"error": reason(e), "place": shown_name(place["name"])})
             try:
                 write([], place, norms)
             except Exception:
                 pass
+        for line in proxy_lines(e):
+            print("  " + line)
         return 0
 
     # the hours are extra: an answer that has none, or none that can be read, still gives
@@ -622,8 +678,7 @@ def main():
     try:
         write(rows, place, norms, hours, today=place_today(payload), air=air)
     except Exception as e:
-        print("  " + _("could not write season_weather.ltx (%s) - carrying on")
-              % type(e).__name__)
+        print("  " + _("could not write season_weather.ltx (%s) - carrying on") % reason(e))
         return 0
 
     t = next((r for r in rows if r["date"] == place_today(payload)), rows[0])
@@ -636,6 +691,8 @@ def main():
     else:
         print("  " + _("%(place)s %(date)s: high %(high).1f low %(low).1f, %(sky)s") % day)
     print("  " + credit())
+    for line in proxy_lines():
+        print("  " + line)
     if looked_up:
         print("  " + _("Also looked up %s's climate, for days without a reading.")
               % shown_name(place["name"]))

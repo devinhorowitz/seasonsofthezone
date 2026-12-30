@@ -757,8 +757,18 @@ function getFS()
     local function empty() return {Size = function() return 0 end, Free = function() end} end
     return {file_list_open = empty, file_list_open_ex = empty}
 end
-function AddScriptCallback() end
-function SendScriptCallback() end
+-- the game's own list of callbacks, as axr_main keeps it: only a name that was added takes any.
+-- Since Modded Exes' December 2026 builds DXML sends on_xml_read through it; before, DXML put
+-- its own RegisterScriptCallback over this one and kept a list itself
+local intercepts = {}
+function AddScriptCallback(name) intercepts[name] = intercepts[name] or {} end
+function RegisterScriptCallback(name, func)
+    if intercepts[name] then table.insert(intercepts[name], func) end
+end
+function UnregisterScriptCallback() end
+function SendScriptCallback(name, ...)
+    for _, func in ipairs(intercepts[name] or {}) do func(...) end
+end
 """
 
 
@@ -771,7 +781,6 @@ def game_dxml(where, mac=True):
     logs = []
     g.printf = lambda fmt, *a: logs.append(str(a[0]) if a else str(fmt))
     lua.execute(REAL_DXML)
-    g.RegisterScriptCallback = lambda *a: None
     g.mac_mcm = lua.table_from({"add_app": lambda *a: None}) if mac else None
     read = lambda f: io.open(os.path.join(where, f), encoding="latin-1").read()
     g.slaxml = g.load_in(read("slaxml.script"), "slaxml.script", g)

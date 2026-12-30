@@ -31,8 +31,11 @@ never by a stored note. The archive side is cached (_baseline/season-archive-has
 keyed on the archive's size and mtime); the live folder is hashed on every run.
 """
 import ast
+import base64
+import concurrent.futures
 import datetime
 import hashlib
+import importlib.util
 import io
 import re
 import glob
@@ -44,6 +47,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
 import time
 import tokenize
 import traceback
@@ -87,7 +91,7 @@ def _downloads():
 
 DOWNLOADS = _downloads()
 SOTZ = "Seasons of the Zone"
-VERSION = "2.16.1"          # of the tools; build_release.py checks it against CHANGELOG.md
+VERSION = "2.16.2"          # of the tools; build_release.py checks it against CHANGELOG.md
 SEASONS = ("spring", "summer", "autumn", "winter", "winter_snow", "late_winter")
 
 
@@ -2157,6 +2161,43 @@ def lzhuf_unpack(src):
     return bytes(out[:size])
 
 
+DB_LISTS = os.path.join(ROOT, "_baseline", "season-db-lists.json")
+_db_lists = None
+
+
+def _unpacked_list(packed):
+    """lzhuf_unpack() of a .db's packed file list, kept in DB_LISTS by the MD5 of the packed
+    bytes, so a list is unpacked once and one that changed is never taken for the one kept.
+    Unpacking them took half a second of every launch. The newest 200 are kept, once there
+    is a _baseline folder to keep them in, which the first apply makes."""
+    global _db_lists
+    if _db_lists is None:
+        try:
+            with io.open(DB_LISTS, encoding="ascii") as f:
+                _db_lists = json.load(f)
+        except (OSError, ValueError):
+            _db_lists = {}
+        if not isinstance(_db_lists, dict):
+            _db_lists = {}
+    key = hashlib.md5(packed).hexdigest()
+    try:
+        return zlib.decompress(base64.b64decode(_db_lists[key], validate=True))
+    except (KeyError, TypeError, ValueError, zlib.error):
+        pass
+    table = lzhuf_unpack(packed)
+    _db_lists.pop(key, None)
+    _db_lists[key] = base64.b64encode(zlib.compress(table)).decode("ascii")
+    for old in list(_db_lists)[:-200]:
+        del _db_lists[old]
+    try:
+        with io.open(DB_LISTS + ".tmp", "w", encoding="ascii") as f:
+            json.dump(_db_lists, f)
+        os.replace(DB_LISTS + ".tmp", DB_LISTS)
+    except OSError:
+        pass                                # no such folder yet, say: unpacked again next time
+    return table
+
+
 def db_files(path):
     """The files an X-Ray .db holds, by the path each is mounted at, with forward slashes:
     read from its file list alone, nothing unpacked. A .db is chunks, [u32 id][u32 size]
@@ -2180,7 +2221,7 @@ def db_files(path):
             if cid & 0x7FFFFFFF == 1:
                 table = f.read(size)
                 if cid & 0x80000000:
-                    table = lzhuf_unpack(table)
+                    table = _unpacked_list(table)
                 break
             f.seek(size, 1)
     if table is None:
@@ -3227,6 +3268,14 @@ def _numpy():
     return numpy
 
 
+def _numpy_there(built, accents):
+    """Whether numpy is there for `accents`. Loading it takes a while, so when the build
+    that stands has those accents it is only looked for, not loaded."""
+    if (built or {}).get("accents") == accents:
+        return importlib.util.find_spec("numpy") is not None
+    return _numpy() is not None
+
+
 def accent_rgb(np, rgb, accent):
     """The accents applied to colors: `rgb` an (n, 3) array of red, green, blue from 0 to 1."""
     c = np.clip(rgb.astype(np.float64), 0.0, 1.0)
@@ -3860,7 +3909,10 @@ def lut_plan():
             plan["problems"].append(fault)
             continue
         record["seasons"][season] = [source, option, percent, size, mtime] + mark
-    if accents and _numpy() is None:
+    # as the record's JSON gives them back, so a built record compares equal
+    wanted = {s: {k: list(v) if isinstance(v, (tuple, list)) else v for k, v in a.items()}
+              for s, a in accents.items()}
+    if accents and not _numpy_there(built, wanted):
         install = "%s -m pip install numpy" % _python()
         if record["seasons"]:
             plan["notes"].append(_("The seasons' accents need numpy, which isn't installed, so "
@@ -3870,9 +3922,7 @@ def lut_plan():
             plan["problems"].append(_("The seasons' accents need numpy, which isn't installed. "
                                       "Install it with: %s") % install)
     elif accents:
-        # as the record's JSON gives them back, so a built record compares equal
-        record["accents"] = {s: {k: list(v) if isinstance(v, (tuple, list)) else v
-                                 for k, v in a.items()} for s, a in accents.items()}
+        record["accents"] = wanted
     plan["record"] = record
     total = groups + len(set(record["seasons"]) | set(record["accents"])) * len(used)
     if total > LUT_MOST:
@@ -5673,15 +5723,42 @@ def md5(p):
     return h.hexdigest()
 
 
+HASH_WORKERS = min(8, os.cpu_count() or 1)
+HASH_PIECE = 8 << 20
+
+
+def md5_each(paths):
+    """md5() of each of `paths`, in order. Hashing takes longer than reading, and Python can
+    hash on several cores, so files are hashed side by side: Aydin's grass, 1.3 GB, took
+    1.7 s of every launch and takes 0.3. The reads take turns, 8 MB at a time, since a hard
+    drive slows down when it is asked for several files at once. A file is never known by
+    its size and date alone: two sets of textures can have both the same."""
+    if HASH_WORKERS < 2 or len(paths) < 2:
+        return [md5(p) for p in paths]
+    turn, own = threading.Lock(), threading.local()
+
+    def one(p):
+        if not hasattr(own, "piece"):
+            own.piece = memoryview(bytearray(HASH_PIECE))
+        h = hashlib.md5()
+        with io.open(lp(p), "rb", buffering=0) as f:
+            while True:
+                with turn:
+                    n = f.readinto(own.piece)
+                if not n:
+                    return h.hexdigest()
+                h.update(own.piece[:n])
+
+    with concurrent.futures.ThreadPoolExecutor(HASH_WORKERS) as pool:
+        return list(pool.map(one, paths))
+
+
 def hashes(base):
-    out = {}
     if not os.path.isdir(base):
-        return out
-    for r, _, fs in os.walk(base):
-        for f in fs:
-            p = os.path.join(r, f)
-            out[os.path.relpath(p, base).replace(os.sep, "/")] = md5(p)
-    return out
+        return {}
+    paths = [os.path.join(r, f) for r, _, fs in os.walk(base) for f in fs]
+    return dict(zip((os.path.relpath(p, base).replace(os.sep, "/") for p in paths),
+                    md5_each(paths)))
 
 
 def _folded(h):
@@ -6007,14 +6084,62 @@ def _same_file(a, b):
         if os.path.getsize(a) != os.path.getsize(b):
             return False
         with open(a, "rb") as fa, open(b, "rb") as fb:
+            size = 1 << 16          # two that differ mostly do so near the start
             while True:
-                x, y = fa.read(1 << 20), fb.read(1 << 20)
+                x, y = fa.read(size), fb.read(size)
                 if x != y:
                     return False
                 if not x:
                     return True
+                size = 1 << 20
     except OSError:
         return False
+
+
+class _Listings:
+    """Which files a folder has, asked a folder at a time: each one is listed once, however
+    many files are looked for in it. A stat for every file of every mod took a million of
+    them, and most of a check, on an install of 976 mods."""
+
+    def __init__(self):
+        self._seen = {}
+
+    def _list(self, folder):
+        """(files, folders) in `folder` by name, as the disk matches names; both empty when
+        there is no such folder."""
+        if folder not in self._seen:
+            files, folders = set(), set()
+            try:
+                with os.scandir(folder) as it:
+                    for e in it:
+                        kind = folders if e.is_dir() else files if e.is_file() else None
+                        if kind is not None:
+                            kind.add(os.path.normcase(e.name))
+            except OSError:
+                pass
+            self._seen[folder] = (files, folders)
+        return self._seen[folder]
+
+    def having(self, top, tree):
+        """The paths in `tree`, {folder: [paths of files]} by their paths from `top`, that
+        are files under `top` too. A folder that isn't there is not looked into."""
+        found = set()
+        there = {"": True}
+
+        def is_there(rel):
+            if rel not in there:
+                up, name = os.path.split(rel)
+                there[rel] = is_there(up) and os.path.normcase(name) in self._list(
+                    os.path.join(top, up) if up else top)[1]
+            return there[rel]
+
+        for rel, paths in tree.items():
+            if is_there(rel):
+                files = self._list(os.path.join(top, rel) if rel else top)[0]
+                if files:
+                    found.update(p for p in paths
+                                 if os.path.normcase(os.path.basename(p)) in files)
+        return found
 
 
 def shadow_check(force=False):
@@ -6027,8 +6152,9 @@ def shadow_check(force=False):
     not on today's flags, so it shows out of season too), unless the one on top is set to
     win over the other.
 
-    Costs a stat per (file, higher mod) pair, so `apply` runs it only when the mod list or
-    the config has changed; `status` always does. No lines when it did not run."""
+    Lists the folders the seasonal mods share with the mods above them and reads the files
+    both have, so `apply` runs it only when the mod list or the config has changed; `status`
+    always does. No lines when it did not run."""
     lines = _modlist_lines()
     if lines is None:
         return []
@@ -6073,36 +6199,42 @@ def shadow_check(force=False):
         return days_of[name]
 
     shadowed, dormant, notes = [], {}, []
+    listings = _Listings()
     for name, cfg in TOGGLE_MODS.items():
         base = os.path.join(MODS, name, "gamedata")
         if name not in index or not os.path.isdir(base) or name in held:
             continue
-        rels = []
+        rels, tree = [], {}
         for r, __, fs in os.walk(base):
+            folder = "" if r == base else os.path.relpath(r, base)
             for f in fs:
-                rels.append(os.path.relpath(os.path.join(r, f), base))
+                rels.append(os.path.join(folder, f))
+            if fs:
+                tree[folder] = rels[-len(fs):]
         for line in body[:index[name]]:
             other, on = line[1:], line[:1] == "+"
-            og = os.path.join(MODS, other, "gamedata")
-            if not os.path.isdir(og):
-                continue
-            # a file the other mod ships byte for byte is not lost to it
-            hits = [rel for rel in rels if os.path.isfile(os.path.join(og, rel))
-                    and not _same_file(os.path.join(base, rel), os.path.join(og, rel))]
-            if not hits:
-                continue
-            eg = hits[0].replace(os.sep, "/")
+            shared = None
             if other in TOGGLE_MODS:
                 # by the dates, so a season of one's own meets the season it falls in
                 shared = meet(_when(cfg), _when(TOGGLE_MODS[other]), days, bases)
                 # set to win over this one, itself or through the mods it wins over:
                 # the overlap is the intent
-                if shared and name not in wins_over(other):
-                    notes.append((name, other, len(hits), eg, seasons_text(sorted(
-                        shared, key=lambda p: (p not in SEASONS, SEASONS.index(p)
-                                               if p in SEASONS else 0, p)))))
+                if not shared or name in wins_over(other):
+                    continue
             elif other in ours:
                 continue
+            og = os.path.join(MODS, other, "gamedata")
+            there = listings.having(og, tree)
+            # a file the other mod ships byte for byte is not lost to it
+            hits = [rel for rel in rels if rel in there
+                    and not _same_file(os.path.join(base, rel), os.path.join(og, rel))]
+            if not hits:
+                continue
+            eg = hits[0].replace(os.sep, "/")
+            if shared:
+                notes.append((name, other, len(hits), eg, seasons_text(sorted(
+                    shared, key=lambda p: (p not in SEASONS, SEASONS.index(p)
+                                           if p in SEASONS else 0, p)))))
             elif on:
                 shadowed.append((name, other, len(hits), eg))
             else:
@@ -6170,11 +6302,12 @@ def particle_files(folder):
     base = os.path.join(folder, "gamedata", "particles")
     out = set()
     for root, __, files in os.walk(base):
+        lead = ("" if root == base else
+                os.path.relpath(root, base).replace(os.sep, "\\").lower() + "\\")
         for f in files:
-            stem, ext = os.path.splitext(f)
-            if ext.lower() in _PARTICLE_EXT:
-                rel = os.path.relpath(os.path.join(root, stem), base)
-                out.add(rel.replace(os.sep, "\\").lower())
+            stem, ext = os.path.splitext(f.lower())
+            if ext in _PARTICLE_EXT:
+                out.add(lead + stem)
     return out
 
 
@@ -6371,10 +6504,17 @@ def loaded_particle_calls(layers):
     return found
 
 
-def particle_gaps(order):
+def particle_calls(order):
+    """loaded_particle_calls() for the mod list `order`, [(name, on)] with the top first."""
+    return loaded_particle_calls([("overwrite", os.path.join(ROOT, "overwrite"))]
+                                 + [(name, os.path.join(MODS, name)) for name, on in order
+                                    if on])
+
+
+def particle_gaps(order, calls=None):
     """Particles that scripts make as a save loads and the game won't have, in the mod list
     `order`, [(name, on)] with the top first: ([(script, mod, [(line, name)], holders)],
-    sure). Each script is the copy the game loads, from `mod`, and `holders` are the mods
+    sure). `calls` is particle_calls(order), when it is known already. Each script is the copy the game loads, from `mod`, and `holders` are the mods
     off that have its particles, or [] when no mod has them: a script made for another
     version of its mod, as INVERNO's snowfall for RC 1.2 over an older INVERNO is. `sure` is
     False when the particles.xr that wins can't be read, or a .db in a mod that is on can't:
@@ -6390,7 +6530,7 @@ def particle_gaps(order):
     layers = ([("overwrite", os.path.join(ROOT, "overwrite"))]
               + [(name, os.path.join(MODS, name)) for name, on in order if on])
     every = layers + [(None, game_dir())]
-    calls = loaded_particle_calls(layers)
+    calls = particle_calls(order) if calls is None else calls
     want = {n for __, __, hits in calls for __, n in hits}
     for __, folder in every:
         if not want:
@@ -6597,22 +6737,25 @@ def _db_textures(path):
     return out
 
 
-def texture_gaps(order):
+def texture_gaps(order, calls=None):
     """Textures that the particles scripts make as a save loads draw with and the game won't
     find, in the mod list `order`, [(name, on)] with the top first: [(script, mod, textures,
     holders, nowhere)]. Each script is the copy the game loads, from `mod`; `holders` are
     the mods off that have its textures, [(mod, [file])], each file loose or a .db, under
     the mod's folder, and `nowhere` the textures no mod has. [] when the game has them all,
-    or when a .db it would look in can't be read, since that one may have them."""
+    or when a .db it would look in can't be read, since that one may have them. `calls` is
+    particle_calls(order), when it is known already."""
     layers = ([("overwrite", os.path.join(ROOT, "overwrite"))]
               + [(name, os.path.join(MODS, name)) for name, on in order if on])
     folders = [f for __, f in layers] + [game_dir()]
+    # most mods have no particles, so each name is looked for only in those that do
+    particles = [f for f in folders if os.path.isdir(os.path.join(f, "gamedata", "particles"))]
     uses, drawn = [], {}
-    for f, mod, hits in loaded_particle_calls(layers):
+    for f, mod, hits in particle_calls(order) if calls is None else calls:
         tex = []
         for __, n in hits:
             if n not in drawn:
-                drawn[n] = particle_textures(n, folders) or []
+                drawn[n] = particle_textures(n, particles) or []
             tex += [t for t in drawn[n] if t not in tex]
         if tex:
             uses.append((f, mod, tex))
@@ -7433,9 +7576,10 @@ def main():
             all else is staged."""
             order = launch_order(active, prefs, switch=not writing)
             weathers = weather_gaps(order)
-            found, sure = particle_gaps(order)
+            calls = particle_calls(order)       # reads every script the game loads: once
+            found, sure = particle_gaps(order, calls)
             lines = (weather_lines(weathers) + particle_lines(found, sure)
-                     + texture_lines(texture_gaps(order)))
+                     + texture_lines(texture_gaps(order, calls)))
             if not lines:
                 return
             print()

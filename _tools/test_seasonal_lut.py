@@ -924,6 +924,33 @@ def t_without_numpy_the_packs_build_and_the_accents_wait():
         return "packs built without accents, said; accents alone wait, said"
 
 
+@case
+def t_a_launch_with_nothing_to_build_does_not_load_numpy():
+    """Loading numpy took a tenth of every launch, to learn that it is installed. A launch
+    whose accents are built only looks for it; one with a new value to build loads it."""
+    code = ("import sys, season\nsys.argv = ['season.py', 'apply']\n"
+            "try:\n    season.main()\nexcept SystemExit as e:\n    print(e)\n"
+            "print('numpy loaded:', 'numpy' in sys.modules)\n")
+    with tempfile.TemporaryDirectory() as d:
+        scratch(d, ACCENTED)
+
+        def launch():
+            r = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", code], text=True,
+                               cwd=os.path.join(d, "_tools"), capture_output=True,
+                               encoding="utf-8", stdin=subprocess.DEVNULL)
+            assert r.returncode == 0, r.stdout + r.stderr
+            return r.stdout
+        first, again = launch(), launch()
+        assert "built: 6 seasons" in first and "numpy loaded: True" in first, first
+        assert "numpy loaded: False" in again and "need numpy" not in again, again
+    find, season.importlib.util.find_spec = season.importlib.util.find_spec, lambda name: None
+    try:
+        assert not season._numpy_there({"accents": {"a": 1}}, {"a": 1}), "not installed now"
+    finally:
+        season.importlib.util.find_spec = find
+    return "loaded to build, only looked for once built, and missed when it is taken out"
+
+
 def no_numpy(d):
     """An environment in which numpy won't import, as on a machine without it."""
     block = os.path.join(d, "block", "numpy")

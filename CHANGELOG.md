@@ -1,10 +1,35 @@
 # Changelog
 
-## Unreleased
+## 2.16.2 — 2026-12-30
 
+- **The Forecast page and the weather messages follow the sky you see.** On GAMMA's weather
+  manager they named the next sky up to two game hours before it came. In those two hours the
+  page names the one to come.
+- **Emissions or psi storms off in the game's options say so.** The page counted down to one that
+  never came, with the alarm. It says "switched off" now.
+- **A layer switched off in MCM lets go of the season's values.** Now and then it kept them.
+- **Every launch is faster.** On a list of 976 mods with Aydin's grass, `play.bat`'s main step
+  takes about 1.2 seconds, not 3.3. Texture sets are checked several files at a time, and the
+  check for particles and textures the game won't have does less over again.
+- **Faster still after your mod list changes.** The check for mods that win each other's files
+  took 10 seconds or more on that list, and takes under half a second.
+- **A failed weather fetch says why,** in the error's own words, not only its kind. A proxy
+  address nothing can connect through, like one whose port isn't a number, no longer stops the
+  weather: it is fetched without the proxy. One that doesn't answer is named as the thing to check.
 - **The last twenty setups are kept.** Each save of `configure.bat` or a command keeps the setup
   it replaces in `_tools\seasons_config-backups`, with the day and time in its name, so you can go
   back further than one save. `seasons_config.py.bak` is still the one before the last save.
+- **A name with a single `"` in it no longer stops the game.** One in a season's, spell's or
+  place's name, or in an MCM value, stopped the engine as the game started. `configure.bat` and
+  `play.bat` name it now, and nothing is written.
+- **`configure.bat` no longer loses a setup without mods.** With only MCM settings, LUTs, accents
+  or `KEEP_ORDER` set, it opened to the first run's steps, and Save at the end lost them.
+- **A read-only `axr_options.ltx` no longer stops `play.bat`** halfway. It leaves the file, says so
+  and goes on.
+- **Your own grass density is safer.** The file that remembers it, and a preset saved over an old
+  one, are put in place whole.
+- **The setup's summary names your own period,** and its mods, when one runs today.
+- **The interface guide has new pictures** of MCM's Main and Winter pages and of the Forecast page.
 
 ## 2.16.1 — 2026-12-25
 
