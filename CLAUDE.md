@@ -23,3 +23,16 @@ the start of a session that can take screenshots in the game.** Use 2.16.1 or la
   notifications, INVERNO), in English and Russian. Nobody has seen them in the game yet.
 
 Take each line out once its picture is on main, and this section with the last one.
+
+## To consider: the launcher tools in Rust
+
+[RUST-PLAN.md](RUST-PLAN.md) is a proposal, written on 2026-12-30, to remake the Python behind
+`play.bat` and `configure.bat` as one program. Nothing in it is decided.
+
+- **Bring it up once, at the start of the next session here.** Read it, check it against the
+  code, and give Devin your view. A session with the game installed can answer two of its open
+  questions: how long a launch spends in the tools, and whether a bundled Python runs under MO2.
+- **Don't start the rewrite without his word.** The Python tools stay the tools until he says
+  otherwise.
+
+Take this section out once he has decided, either way.

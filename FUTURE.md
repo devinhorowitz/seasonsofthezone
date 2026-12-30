@@ -50,3 +50,17 @@ it stays on all year, and Seasons would only set what it exposes.
 - **Unaffected today:** it keeps the cycle and swaps only the preset, so the weather
   messages, the Forecast page, marked days' held skies and No Rain in Winter don't change.
   None of its files is in another mod, so MO2's order doesn't matter.
+
+## The launcher tools in Rust
+
+`play.bat` and `configure.bat` run about 21,500 lines of Python, so every player needs Python
+3.8 or later, and some need a package or two. One program in their place would end that.
+
+**Why not yet:** it is the largest job this repo could take on. The setup is a Python file
+that the tools run, the window is tkinter, Real Time Zone plugs in with a Python script, and
+42 test files import the Python directly. Nobody has counted how many players Python has
+stopped, or timed a launch.
+
+**What it would take,** from a review of 2.16.1 (December 2026): [RUST-PLAN.md](RUST-PLAN.md)
+has the gains, the costs, three cheaper routes to try first, what to find out before
+deciding, and an order of work.
