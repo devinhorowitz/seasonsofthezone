@@ -221,6 +221,12 @@
 		<text>Master switch for the seasonal mods and texture sets play.bat changes at launch. Off: play.bat disables every seasonal mod and leaves texture sets as they are, whatever the date. Light, color, foliage, fog, wind, wetness and snowfall still follow the calendar. Takes effect the next time you start with play.bat.</text>
 	</string>
 
+	<string id="ui_mcm_seasons_zone_real_snow">
+		<text>Snow mods follow the real snow</text>
+	</string>
+	<string id="ui_mcm_seasons_zone_real_snow_desc">
+		<text>Deep winter's mods - white trees, steps in snow, ice - are on while real snow lies at your weather place, any day of the three winters, and winter's are on in a deep winter without any. play.bat looks at each start: 2 cm over the day count as lying, and under 1 cm it is gone. The season's name, light, color, sound and grass, and how often it snows, stay with the date. A season you pick keeps its own mods. Takes effect the next time you start with play.bat.</text>
+	</string>
 	<string id="ui_mcm_seasons_zone_stage_sound">
 		<text>Seasonal ambient sound</text>
 	</string>

@@ -135,7 +135,7 @@ def on_today(cal, prefs=None):
     the mods play.bat leaves as they are (left_as_is)."""
     prefs = season.read_prefs() if prefs is None else prefs
     # the real date, or the Zone's when MCM's calendar runs on the game's clock
-    today = season.clock_today(prefs)[0]
+    today, clock = season.clock_today(prefs)
     now = cal.base(today) or season_on(today, cal.dates)     # a period of their own, or a season
     pinned = prefs["mode"] if prefs["mode"] in cal.dates else None
     names = ({e for e, spec in cal.events.items() if season.event_on(today, spec)}
@@ -143,13 +143,17 @@ def on_today(cal, prefs=None):
     spell = [(n, cal.spells[n]["as"]) for n, _, _ in cal.spells_on(today)]
     names |= {n for n, _ in spell}
     # a pin fixes the season, over a spell's too; the spell's own mods come on all the same
-    now = pinned or next((b for _, b in spell if b), None) or now
-    names.add(now)
+    brings = next((b for _, b in spell if b), None)
+    now = pinned or brings or now
+    # with MCM's "Snow mods follow the real snow" on, a winter's mods can be another's
+    ground = season.ground_for(now, prefs, list(cal.dates),
+                               fixed=bool(pinned or brings or clock == "game"))[0]
+    names.add(ground)
     keys = season.mod_keys(cal.toggle)
     kept = left_as_is(cal)
     due = sorted((n for n, c in cal.toggle.items() if names & set(c["when"]) and n not in kept),
                  key=str.casefold)
-    held = [n for n in due if keys[n] in prefs["off"].get(now, set())]
+    held = [n for n in due if keys[n] in prefs["off"].get(ground, set())]
     on = [n for n in due if n not in held] if prefs["stage_textures"] else []
     why = "off" if not prefs["stage_textures"] else "pinned" if pinned else None
     return now, on, held, why

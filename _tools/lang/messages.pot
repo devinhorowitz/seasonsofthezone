@@ -1528,6 +1528,33 @@ msgid "in %s"
 msgstr ""
 
 #: season.py
+msgid "not followed: the season was picked, not the calendar's"
+msgstr ""
+
+#: season.py
+msgid "not followed on the game's clock"
+msgstr ""
+
+#: season.py
+msgid "no reading for today, so by the date"
+msgstr ""
+
+#: season.py
+#, python-format
+msgid "%(cm)s cm today, but your calendar has %(season)s off, so by the date"
+msgstr ""
+
+#: season.py
+#, python-format
+msgid "%(cm)s cm lying today: set up as %(season)s"
+msgstr ""
+
+#: season.py
+#, python-format
+msgid "%(cm)s cm today, under the %(least)d that count as lying: set up as %(season)s"
+msgstr ""
+
+#: season.py
 #, python-format
 msgid "The hours of the sky play.bat fetched last (%(start)s) are over a day old, so Real Time Zone reads its own, dated today, until play.bat fetches them again."
 msgstr ""
@@ -2123,6 +2150,11 @@ msgstr ""
 #: season.py
 #, python-format
 msgid "(today: %s)"
+msgstr ""
+
+#: season.py
+msgctxt "report"
+msgid "real snow"
 msgstr ""
 
 #: season.py

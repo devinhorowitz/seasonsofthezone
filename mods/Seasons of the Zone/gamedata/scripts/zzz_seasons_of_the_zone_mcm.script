@@ -240,6 +240,8 @@ local function page_main()
     add({id = "line2", type = "line"})
     -- what play.bat switches at launch; each seasonal mod's checkbox is on a season page
     add({id = "stage_textures", type = "check", val = 1, def = true})
+    -- the winters' mods by the snow that really lies, not by the date (season.py ground_for)
+    add({id = "real_snow", type = "check", val = 1, def = false})
     add({id = "stage_sound", type = "check", val = 1, def = true})
     -- the grass density in user.ltx, thinned by each season page's share
     add({id = "stage_grass", type = "check", val = 1, def = true})

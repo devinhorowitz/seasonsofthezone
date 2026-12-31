@@ -409,6 +409,15 @@ py _tools\configure.py dice on --chance 40
 py _tools\configure.py dice off
 ```
 
+### Following the real snow
+
+A deep winter can come without snow. In the version after 2.16.2, turn on **Snow mods follow the
+real snow** on MCM's Main page and `play.bat` looks at how deep the snow lies at your weather
+place each time you start. While it lies, any day of the three winters, deep winter's mods are on:
+white trees, steps in snow, ice. In a deep winter without any, winter's are on instead. The
+season's name, colors, sound and grass, and how often it snows, stay with the date. It is off by
+default; [CONFIGURING.md](docs/CONFIGURING.md#the-real-snow) says which mod to give which season.
+
 ### Grass by the season
 
 The grass thins out in the cold. Each season's MCM page has **Grass this season (%)**: how

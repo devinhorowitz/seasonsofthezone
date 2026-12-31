@@ -1554,6 +1554,33 @@ msgid "in %s"
 msgstr "в %s"
 
 #: season.py
+msgid "not followed: the season was picked, not the calendar's"
+msgstr "не учитывается: сезон выбран, а не взят из календаря"
+
+#: season.py
+msgid "not followed on the game's clock"
+msgstr "не учитывается, когда календарь идёт по часам игры"
+
+#: season.py
+msgid "no reading for today, so by the date"
+msgstr "на сегодня данных нет, поэтому по дате"
+
+#: season.py
+#, python-format
+msgid "%(cm)s cm today, but your calendar has %(season)s off, so by the date"
+msgstr "сегодня %(cm)s см, но в вашем календаре выключен сезон «%(season)s», поэтому по дате"
+
+#: season.py
+#, python-format
+msgid "%(cm)s cm lying today: set up as %(season)s"
+msgstr "сегодня лежит %(cm)s см: моды сезона «%(season)s»"
+
+#: season.py
+#, python-format
+msgid "%(cm)s cm today, under the %(least)d that count as lying: set up as %(season)s"
+msgstr "сегодня %(cm)s см, меньше %(least)d, с которых снег считается лежащим: моды сезона «%(season)s»"
+
+#: season.py
 #, python-format
 msgid "The hours of the sky play.bat fetched last (%(start)s) are over a day old, so Real Time Zone reads its own, dated today, until play.bat fetches them again."
 msgstr "Почасовая погода, которую play.bat загрузил последней (%(start)s), старше суток, поэтому Real Time Zone читает свою, с сегодняшней датой, пока play.bat не загрузит новую."
@@ -2183,6 +2210,11 @@ msgstr "место погоды"
 #, python-format
 msgid "(today: %s)"
 msgstr "(сегодня: %s)"
+
+#: season.py
+msgctxt "report"
+msgid "real snow"
+msgstr "настоящий снег"
 
 #: season.py
 msgctxt "report"

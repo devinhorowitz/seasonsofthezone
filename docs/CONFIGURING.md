@@ -702,6 +702,41 @@ a miss. `status` and `--dry-run` give the chance and roll nothing.
 
 ---
 
+## The real snow
+
+A deep winter can come without snow. Over the last ten, 2 cm or more lay at Chornobyl on about
+two days in three, and in the barest winter on one in six. With **Snow mods follow the real snow**
+on, on MCM's Main page, `play.bat` sets up the three winters by the snow that lies at your
+[weather place](#weather_place), and not by the date. It is in the version after 2.16.2, and off
+by default.
+
+| The calendar has | Snow lies | No snow lies |
+|---|---|---|
+| winter | set up as deep winter | set up as winter |
+| deep winter | set up as deep winter | set up as winter |
+| late winter | set up as deep winter | set up as late winter |
+
+"Set up as" covers what `play.bat` switches at launch: the mods in `TOGGLE_MODS`, the texture sets
+in `LAYOUT`, and `MCM_SETTINGS`. A mod unchecked on a season's MCM page stays off when the launch
+is set up as that season. So give a mod that shows lying snow - white trees, snow on the ground,
+steps in snow, ice - `winter_snow` alone, and one for bare winter ground `winter` and, if it fits
+there, `late_winter`. What should be on all winter long gets all three.
+
+Everything else stays with the date: the season's name, its light, color and LUT, the soundscape,
+the grass, your events and freezing days, and how often it snows.
+
+The depth is the average over the day, from the same fetch as the temperature. Snow counts as
+lying from 2 cm, and as gone under 1 cm; in between, it stays as the last launch had it, so a day
+of slush doesn't switch your mods back and forth. Over the last ten winters that made about seven
+changes each, from November to mid-April. With a `LAYOUT`, each change copies its textures again.
+
+The `real snow` line of `play.bat`'s report gives the depth and what it set up. With no reading
+for the day, or with the season it would set up off in your calendar, it goes by the date. A
+season you pick - a pin, `--season`, the dice, a spell's - keeps its own mods, and so does the
+game's clock, whose winter isn't the real one.
+
+---
+
 ## Grass by the season
 
 The grass isn't in `seasons_config.py` either. Each season's MCM page has **Grass this

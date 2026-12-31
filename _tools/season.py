@@ -1513,10 +1513,12 @@ SOTZ = (sotz_copies() or [SOTZ])[0]
 PRESET_DIR = os.path.join(MODS, SOTZ, "gamedata", "configs", "seasons_presets")
 
 
-def write_staged(season, staging=True):
+def write_staged(season, staging=True, lies=None):
     """Record which season the textures were staged for. The mod compares it with the
     season it is running and reports a mismatch. `staging` off means the texture layer is
-    switched off, and the mod stays quiet about the difference."""
+    switched off, and the mod stays quiet about the difference. `lies` is what ground_for()
+    said of the real snow, kept for the next start's margin and for the PDA's message as a
+    winter turns; None when the start didn't go by it, and the file doesn't say."""
     d = os.path.join(MODS, SOTZ, "gamedata", "configs")
     if not os.path.isdir(d):
         return None
@@ -1524,9 +1526,18 @@ def write_staged(season, staging=True):
     body = ("[staged]" + chr(13) + chr(10)
             + "season = " + (season or "unknown") + chr(13) + chr(10)
             + "staging = " + ("on" if staging else "off") + chr(13) + chr(10)
+            + ("" if lies is None else
+               "snow = " + ("lying" if lies else "none") + chr(13) + chr(10))
             + "stamped = " + datetime.date.today().isoformat() + chr(13) + chr(10))
     io.open(p, "w", encoding="cp1251", newline="").write(body)
     return p
+
+
+def snow_lay():
+    """Whether the last start found real snow lying, from season_staged.ltx; False when it
+    didn't go by the snow, or never ran."""
+    staged = _ltx_sections(os.path.join(MODS, SOTZ, "gamedata", "configs", "season_staged.ltx"))
+    return staged.get("staged", {}).get("snow") == "lying"
 
 
 # --- the player's MCM choices -----------------------------------------------------------
@@ -1787,10 +1798,11 @@ def seasons_english(seasons):
 def read_prefs():
     """The MCM choices, from MCM's store. Global switches are seasons_zone/main/<id>; a
     per-season mod hold is seasons_zone/<season>/mod_<slug>, and a season's grass
-    seasons_zone/<season>/grass. Returns {"stage_textures", "stage_sound", "mode", "clock",
-    "dice", "dice_chance", "grass", "grass_share": {season: percent}, "off": {season:
-    set(slug)}}. No file yet means defaults."""
-    out = {"stage_textures": True, "stage_sound": True, "mode": "auto", "clock": "real",
+    seasons_zone/<season>/grass. Returns {"stage_textures", "real_snow", "stage_sound",
+    "mode", "clock", "dice", "dice_chance", "grass", "grass_share": {season: percent}, "off":
+    {season: set(slug)}}. No file yet means defaults."""
+    out = {"stage_textures": True, "real_snow": False, "stage_sound": True, "mode": "auto",
+           "clock": "real",
            "dice": False, "dice_chance": DICE_CHANCE, "grass": True,
            "grass_share": dict(GRASS_SHARE), "off": {s: set() for s in SEASONS}}
     p = _axr_options()
@@ -1813,6 +1825,8 @@ def read_prefs():
             out["clock"] = "game" if v.strip().lower() == "game" else "real"
         elif page == "main" and o == "stage_textures":
             out["stage_textures"] = not off
+        elif page == "main" and o == "real_snow":
+            out["real_snow"] = not off
         elif page == "main" and o == "stage_sound":
             out["stage_sound"] = not off
         elif page == "main" and o == "dice":
@@ -4116,12 +4130,13 @@ def _xml_escape(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def write_mod_panel(active, prefs=None):
+def write_mod_panel(active, prefs=None, season=None):
     """Write season_mods.ltx and ui_mcm_seasons_mods.xml, which the MCM page is built
-    from. Rewritten every launch from what is on disk."""
+    from. Rewritten every launch from what is on disk. `season` is the calendar's, when the
+    mods are set up for another by the real snow: the sound goes by it."""
     prefs = prefs if prefs is not None else read_prefs()
     active = [active] if isinstance(active, str) else list(active)
-    base = active[0]
+    base = season or active[0]
     d = os.path.join(MODS, SOTZ, "gamedata", "configs")
     if not os.path.isdir(d):
         return None
@@ -5356,6 +5371,70 @@ def wins_over(name):
     return out
 
 
+def reading_is_here(there):
+    """Is a reading, by its [place] as {"lat", "lon"}, for the weather's place? One for
+    another - the config's changed since the last fetch - says nothing about this one. A
+    file from before places has no [place], and is Chornobyl's."""
+    here = weather_place()
+    return all(abs(there.get(k, DEFAULT_PLACE[k]) - here[k]) <= 1e-3 for k in ("lat", "lon"))
+
+
+def snow_today():
+    """How deep the snow lies at the weather's place today, in centimeters, over the day's 24
+    hours; None when that isn't known, which is not the same as none lying. The whole day,
+    not the hour it is now: the game reads the day's row by its own clock, which runs through
+    many of its hours in one sitting."""
+    s = _ltx_sections(os.path.join(MODS, SOTZ, "gamedata", "configs", "season_weather.ltx"))
+    try:
+        if not reading_is_here({k: float(v) for k, v in s.get("place", {}).items()
+                                if k in ("lat", "lon")}):
+            return None
+        hours = [float(x) for x in
+                 s["snow_depth"][datetime.date.today().isoformat()].split(",")]
+    except (KeyError, ValueError):
+        return None
+    if len(hours) != 24 or not all(0.0 <= h < 10000.0 for h in hours):      # nan fails too
+        return None
+    return sum(hours) / 24.0
+
+
+# With MCM's "Snow mods follow the real snow" on, the winters' mods go by the snow that really
+# lies: deep winter's while it does, the first winter's in a deep winter without any. The
+# margin between the two depths keeps a day of slush from switching them back and forth.
+WINTERS = ("winter", "winter_snow", "late_winter")
+SNOW_LIES = 2.0             # cm over the day for snow to count as lying,
+SNOW_GONE = 1.0             # and what it has to go under to be gone again
+
+
+def ground_for(want, prefs, on, fixed=False):
+    """(the season whose mods, texture sets and MCM settings a start sets up, whether snow
+    lies or None, the words for the report or None) for the calendar's season `want`. That is
+    `want` itself unless MCM has the mods follow the real snow. `on` is the seasons the
+    calendar has on; `fixed`, that something other than the calendar picked `want` - a pin,
+    --season, the dice or a spell - as sotz_api.snow_depth() has no depth for one either."""
+    if not prefs.get("real_snow") or want not in WINTERS:
+        return want, None, None
+    if fixed:
+        return want, None, _("not followed: the season was picked, not the calendar's")
+    if CLOCK == "game":
+        return want, None, _("not followed on the game's clock")
+    cm = snow_today()
+    if cm is None:
+        return want, None, _("no reading for today, so by the date")
+    lies = cm >= (SNOW_GONE if snow_lay() else SNOW_LIES)
+    ground = "winter_snow" if lies else "winter" if want == "winter_snow" else want
+    deep = mcm_text(round(cm, 1))
+    if ground not in on:
+        return want, None, (_("%(cm)s cm today, but your calendar has %(season)s off, so by "
+                              "the date") % {"cm": deep, "season": season_label(ground)})
+    if lies:
+        return ground, True, (_("%(cm)s cm lying today: set up as %(season)s")
+                              % {"cm": deep, "season": season_label(ground)})
+    return ground, False, (_("%(cm)s cm today, under the %(least)d that count as lying: set up "
+                             "as %(season)s")
+                           % {"cm": deep, "least": SNOW_LIES, "season": season_label(ground)})
+
+
 def weather_flags():
     """Period names the real Zone's weather is asserting today.
 
@@ -5409,11 +5488,7 @@ def weather_flags():
 
     if low is None:
         return []
-    # A reading for another place - the config's changed since the last fetch - says
-    # nothing about this one. A file from before places has no [place], and is Chornobyl's.
-    here = weather_place()
-    if (abs(there.get("lat", DEFAULT_PLACE["lat"]) - here["lat"]) > 1e-3
-            or abs(there.get("lon", DEFAULT_PLACE["lon"]) - here["lon"]) > 1e-3):
+    if not reading_is_here(there):
         return []
     # A reading for another day is worse than none: it reads as authoritative and
     # describes weather that has been and gone.
@@ -7253,9 +7328,14 @@ def main():
     brings, spell = (spell_season(today) if not (a.season or pinned or rolled)
                      else (None, None))
     want = a.season or pinned or rolled or brings or season_for(today, a.mapping)
+    # the season the mods, texture sets and MCM settings are set up as: `want`, unless MCM has
+    # them follow the real snow. Everything else - the name, the sound, the grass, the colors,
+    # how often it snows - goes by `want`
+    ground, lies, snow_words = ground_for(want, prefs, on,
+                                          fixed=bool(a.season or pinned or rolled or brings))
     # A pin or --season fixes the BASE period; events still resolve by the date, so
     # pinning summer in December does not cancel a Christmas event.
-    active = active_for(today, a.mapping, base=want)
+    active = active_for(today, a.mapping, base=ground)
     tmp = os.path.join(ROOT, "_staging", "season-%d" % os.getpid())    # per process
     if a.no_textures:
         prefs["stage_textures"] = False
@@ -7313,6 +7393,8 @@ def main():
     flags = weather_flags()
     _row(pgettext("report", "weather from"), place_words(weather_place()) + (
         "   " + _("(today: %s)") % ", ".join(flags) if flags else ""))
+    if snow_words:
+        _row(pgettext("report", "real snow"), snow_words)
     # Real Time Zone's sky, a line only with it installed; its name stays as it is
     rtz = rtz_plan()
     if rtz["state"] != "none":
@@ -7364,8 +7446,8 @@ def main():
     print()
 
     try:
-        # `installed` holds the LAYOUT mods this launch can stage for `want`. One missing
-        # from mods/ is left alone, and so is one with no option for `want`: that keeps
+        # `installed` holds the LAYOUT mods this launch can stage for `ground`. One missing
+        # from mods/ is left alone, and so is one with no option for `ground`: that keeps
         # whatever it has, as CONFIGURING.md says. So is one whose archive is gone: nothing
         # can tell its sets apart or restage it, and the rest of the launch goes on.
         installed, sets_skipped = {}, []
@@ -7379,14 +7461,14 @@ def main():
                 continue
             if not os.path.isfile(os.path.join(DOWNLOADS, cfg["archive"])):
                 print("     ! " + archive_missing(cfg["archive"]))
-                if want not in cfg["options"]:
+                if ground not in cfg["options"]:
                     print("     " + _("no option for %s in LAYOUT - what it has stays")
-                          % season_label(want))
+                          % season_label(ground))
                 elif stage_tex:
                     print("       " + _("Its textures are left as they are."))
                     sets_skipped.append(mod)
                 continue
-            got, detail = identify(mod, cfg, tmp, want)
+            got, detail = identify(mod, cfg, tmp, ground)
             print("     " + _("installed: %s") % (
                 season_label(got) if got else
                 _("unrecognized - not a clean copy of any season")))
@@ -7398,11 +7480,11 @@ def main():
                     print("        %-12s %s" % (season_label(s), counts))
             elif got is None:
                 print("        (%s)" % detail)
-            if want in cfg["options"]:
+            if ground in cfg["options"]:
                 installed[mod] = got
             else:
                 print("     " + _("no option for %s in LAYOUT - what it has stays")
-                      % season_label(want))
+                      % season_label(ground))
         print()
 
         # before the toggles: they switch a seasonal mod only when its folder is there. It
@@ -7595,7 +7677,7 @@ def main():
                                              "then run play.bat again.") + " **")
 
         # With the texture layer off, whatever is staged stays.
-        tex_ok = True if not stage_tex else all(v == want for v in installed.values())
+        tex_ok = True if not stage_tex else all(v == ground for v in installed.values())
         _ssrc = _sound_src_dir()
         src_live = bool(_ssrc) and os.path.isdir(_ssrc)
         if not src_live:
@@ -7658,8 +7740,8 @@ def main():
             say_skipped()
             if writing:
                 write_staged(staged_texture_season(installed) if not stage_tex else want,
-                             stage_tex)
-                write_mod_panel(active, prefs)
+                             stage_tex, lies)
+                write_mod_panel(active, prefs, want)
                 send_spell()
             for line in shader_cache_check(writing):
                 print(line)
@@ -7669,10 +7751,10 @@ def main():
             # translators: a texture set, restaged: "Tex Mod (summer) -> autumn"
             change = _("%(mod)s (%(now)s) -> %(want)s")
             print("  => %-8s: %s" % (pgettext("restaged", "textures"), _and_each(
-                change % {"mod": m, "want": season_label(want),
+                change % {"mod": m, "want": season_label(ground),
                           "now": season_label(installed[m]) if installed[m]
                           else pgettext("a texture set", "unrecognized")}
-                for m in installed if installed[m] != want)))
+                for m in installed if installed[m] != ground)))
         if not sound_ok:
             # where the source is live, only MCM's switch keeps the soundscape off
             print("  => %-8s: %s -> %s" % (
@@ -7699,7 +7781,7 @@ def main():
         done = []
         # Only when the textures are wrong: a sound-only correction must not copy gigabytes.
         for mod, cfg in ([(m, LAYOUT[m]) for m in installed] if not tex_ok else []):
-            merged = extract(cfg["archive"], cfg["options"][want],
+            merged = extract(cfg["archive"], cfg["options"][ground],
                              os.path.join(tmp, "apply", mod[:18].replace(" ", "_")))
             target = os.path.join(MODS, mod, "gamedata")
             env = dict(os.environ, MSYS_NO_PATHCONV="1")
@@ -7780,8 +7862,9 @@ def main():
             done.append("seasonal mods")
         reset_lut()
         # after the toggles, so the panel reports the mod list as it now stands
-        write_staged(staged_texture_season(installed) if not stage_tex else want, stage_tex)
-        write_mod_panel(active, prefs)
+        write_staged(staged_texture_season(installed) if not stage_tex else want, stage_tex,
+                     lies)
+        write_mod_panel(active, prefs, want)
         send_spell()
         if send_mcm():
             done.append("MCM settings")

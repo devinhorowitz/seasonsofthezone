@@ -6,6 +6,11 @@
   weather place along with the temperature, and `sotz_api.snow_depth()` gives it by the hour. A
   mod that draws lying snow can let it decide how much sticks. Nothing looks different without
   one, and how often it snows doesn't change.
+- **Your snow mods can follow the real snow.** With **Snow mods follow the real snow** on, on
+  MCM's Main page, `play.bat` has deep winter's mods on while snow really lies, any day of the
+  three winters, and winter's on in a deep winter without any. 2 cm over the day count as lying,
+  and under 1 cm it is gone. The season's name, colors, sound and grass, and how often it snows,
+  stay with the date. Off by default.
 
 ## 2.16.2 — 2026-12-30
 

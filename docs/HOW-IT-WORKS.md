@@ -124,8 +124,8 @@ over it, or with `KEEP_ORDER` leaves the order as it is and names a mod that los
 `season.py` runs before the game exists, so it reads MCM's own store: MCM saves every
 setting through `axr_main.config` into `gamedata/configs/axr_options.ltx`, under `[mcm]`,
 one line per option as `<tree>/<page>/<option> = <value>` — the switches for launch are
-`seasons_zone/main/stage_textures`, `seasons_zone/main/stage_sound` and
-`seasons_zone/main/stage_grass`, a season's grass is `seasons_zone/<season>/grass`, and a mod's
+`seasons_zone/main/stage_textures`, `seasons_zone/main/real_snow`,
+`seasons_zone/main/stage_sound` and `seasons_zone/main/stage_grass`, a season's grass is `seasons_zone/<season>/grass`, and a mod's
 per-season checkbox is `seasons_zone/<season>/mod_<name>`. MO2 maps that path to the mod that owns
 it (on GAMMA, "G.A.M.M.A. MCM values"). It is plain text, so a switch set in the menu is
 readable at the next launch.
@@ -135,7 +135,7 @@ Three files go the other way, written by `season.py` and read by the mod:
 | File | Holds |
 |---|---|
 | `configs/season_mods.ltx` | the installed seasonal mods: seasons, sizes, state |
-| `configs/season_staged.ltx` | which season the textures were staged for |
+| `configs/season_staged.ltx` | which season the textures were staged for, and whether real snow lay, when the mods go by it |
 | `configs/text/eng/ui_mcm_seasons_mods.xml` | the MCM labels and hover text for those mods |
 
 They ship empty and are rewritten at every launch. Do not edit them. A fourth,

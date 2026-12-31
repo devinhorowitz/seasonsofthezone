@@ -3076,12 +3076,14 @@ end
 -- after the greeting has said how things stand
 local turn_seen = nil
 
--- the textures play.bat staged, and whether it stages them: the ground a turn can't move
+-- the textures play.bat staged, whether it stages them, and "lying" or "none" when it set up
+-- the winters' mods by the real snow: the ground a turn can't move
 local function staged_ground()
     local staged = ini_file("season_staged.ltx")
     if staged and staged:section_exist("staged") then
         return staged:r_string_ex("staged", "season"),
-               (staged:r_string_ex("staged", "staging") or "on") ~= "off"
+               (staged:r_string_ex("staged", "staging") or "on") ~= "off",
+               staged:r_string_ex("staged", "snow")
     end
     return nil, false
 end
@@ -3112,8 +3114,12 @@ function turn_tick()
     if mcm("pda_turns", true) and season_mode() == "auto" then
         local v = {season = name_of(cal), Season = cap(cal)}
         if cal ~= prev.season then
-            local ground, staging = staged_ground()
-            msgs[#msgs + 1] = sotz_text.text((staging and ground ~= cal)
+            local ground, staging, snow = staged_ground()
+            -- by the real snow, deep winter's date moves no ground, nor does late winter's
+            -- under snow
+            local by_snow = snow and (cal == "winter_snow"
+                                      or (cal == "late_winter" and snow == "lying"))
+            msgs[#msgs + 1] = sotz_text.text((staging and ground ~= cal and not by_snow)
                                              and "st_sotz_news_turned_ground"
                                              or "st_sotz_news_turned", v)
         elseif near and near ~= prev.near then
