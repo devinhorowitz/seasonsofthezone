@@ -216,6 +216,40 @@ def t_the_file_gets_the_air_by_the_hour():
 
 
 @case
+def t_the_file_gets_the_snow_depth():
+    """[snow_depth]: Open-Meteo's meters as centimeters, a line for each whole day, beside
+    [temperatures] and without a say in it. No depth writes no line, not a line of zeros."""
+    days = ["2027-01-09", "2027-01-10", "2027-01-11"]
+    times = ["%sT%02d:00" % (d, h) for d in days for h in range(24)]
+    meters = [0.0] * 20 + [0.01] * 4 + [0.01 * (1 + h // 8) for h in range(24)] + [0.35] * 24
+    meters[60] = None                               # the 11th's 12:00
+    payload = {"utc_offset_seconds": 7200,
+               "hourly": {"time": times, "snow_depth": meters, "temperature_2m": [-2.0] * 72}}
+    got = fw.to_snow(payload)
+    want = {days[0]: [0.0] * 20 + [1.0] * 4, days[1]: [1.0] * 8 + [2.0] * 8 + [3.0] * 8}
+    assert got == want, got
+    assert fw.to_snow({}) == {} and fw.to_snow({"hourly": {"time": times}}) == {}
+    assert len(fw.to_air(payload)) == 3, "a hole in the depth cost a day its air"
+    rows = [{"date": d, "high": 3.0, "low": -8.5, "cycle": "snow"} for d in days]
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, "season_weather.ltx")
+        was = fw.OUTS
+        fw.OUTS = [out]
+        try:
+            fw.write(rows, fw.DEFAULT, None, [], air=fw.to_air(payload), snow=got)
+            s = tp.sections(out)
+            fw.write(rows, fw.DEFAULT, None, [], air=fw.to_air(payload), snow={})
+            none = tp.sections(out)
+        finally:
+            fw.OUTS = was
+    assert sorted(s["snow_depth"]) == days[:2], s["snow_depth"]
+    for day in days[:2]:
+        assert [float(x) for x in s["snow_depth"][day].split(",")] == want[day], s["snow_depth"]
+    assert len(s["temperatures"]) == 3 and "snow_depth" not in none, none
+    return "0.03 m is 3 cm; a day with a hole has no line, and keeps its air"
+
+
+@case
 def t_the_fetcher_writes_the_hours():
     with tempfile.TemporaryDirectory() as d:
         ltx = tp.sandbox(d)
@@ -234,7 +268,8 @@ def hourly_get(url, timeout=12):
             "daily": {"time": [now.date().isoformat()], "temperature_2m_max": [10.0],
                       "temperature_2m_min": [2.0], "weather_code": [3]},
             "hourly": {"time": times, "weather_code": [0 if i % 2 else 61 for i in range(96)],
-                       "temperature_2m": [i / 10.0 for i in range(96)]}}
+                       "temperature_2m": [i / 10.0 for i in range(96)],
+                       "snow_depth": [i / 100.0 for i in range(96)]}}
 fw.get = hourly_get
 sys.argv = ["fetch_weather.py"]
 fw.main()
@@ -247,10 +282,12 @@ fw.main()
         assert rc == 0, out
         s = tp.sections(ltx)
     asked = [l for l in out.splitlines() if l.startswith("ASKED")][0]
-    assert "hourly=weather_code,temperature_2m" in asked, asked
+    assert "hourly=weather_code,temperature_2m,snow_depth&" in asked, asked
     # the fake's day is today, the second of its four: 2.4 at midnight, 4.7 at 23:00
     (air,) = s.get("temperatures", {"": ""}).values()
     assert [float(x) for x in air.split(",")] == [i / 10.0 for i in range(24, 48)], air
+    (snow,) = s.get("snow_depth", {"": ""}).values()        # 24 cm at midnight, 47 at 23:00
+    assert [float(x) for x in snow.split(",")] == [float(i) for i in range(24, 48)], snow
     hour = int([l for l in out.splitlines() if l.startswith("HOUR")][0].split()[1])
     h = s.get("hourly", {})
     keys = sorted(int(k) for k in h if k.isdigit())

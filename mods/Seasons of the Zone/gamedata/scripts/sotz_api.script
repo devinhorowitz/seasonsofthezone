@@ -186,22 +186,23 @@ local function forecast_row(ini, offset)
     return {high = hi, low = lo, cycle = (cycle ~= "") and cycle or nil, date = key}
 end
 
--- The air at 00:00 to 23:00 on the day `key`, or nil without all 24.
-local function forecast_air(ini, key)
-    if not ini:section_exist("temperatures") then return nil end
-    if not ini:line_exist("temperatures", key) then return nil end
+-- The values at 00:00 to 23:00 on the day `key` in `section`, [temperatures] or [snow_depth],
+-- or nil without all 24.
+local function day_hours(ini, section, key)
+    if not ini:section_exist(section) then return nil end
+    if not ini:line_exist(section, key) then return nil end
     local out = {}
-    for v in tostring(ini:r_string_ex("temperatures", key) or ""):gmatch("%-?[%d%.]+") do
+    for v in tostring(ini:r_string_ex(section, key) or ""):gmatch("%-?[%d%.]+") do
         out[#out + 1] = tonumber(v)
     end
     return (#out == 24) and out or nil
 end
 
--- the air at `hour` of a day of 24 readings, straight between one and the next
-local function air_at(air, hour)
+-- the value at `hour` of a day of 24 readings, straight between one and the next
+local function at_hour(day, hour)
     local h = hour % 24
     local i = math.floor(h)
-    local a, b = air[i + 1], air[(i + 1) % 24 + 1]
+    local a, b = day[i + 1], day[(i + 1) % 24 + 1]
     return a + (b - a) * (h - i)
 end
 
@@ -236,7 +237,7 @@ local function observed()
             row.place = ini:section_exist("weather") and spaced(ini:r_string_ex("weather",
                                                                                 "place")) or nil
             row.fetched = fetched_on(ini)
-            row.air = forecast_air(ini, row.date)
+            row.air = day_hours(ini, "temperatures", row.date)
             return row
         end
         if not ini:section_exist("weather") then return nil end
@@ -410,7 +411,7 @@ function temperature()
         local f = diurnal(h)
         local air = obs and obs.air
         local function at(hour)
-            if air then return air_at(air, hour) end
+            if air then return at_hour(air, hour) end
             return low + (high - low) * diurnal(hour)
         end
 
@@ -542,6 +543,27 @@ function tomorrow()
         end)
         if ok then return out end
         return nil
+    end)
+end
+
+--- How deep the snow lies at the place now, in centimeters, whatever unit MCM shows.
+-- @return a number, 0 when none lies there; or nil when it isn't known, or isn't this world's.
+--
+-- The same place, day and hour as temperature()'s real reading, straight between one hour and
+-- the next. For a mod that draws lying snow: it says how much sticks, never whether it snows.
+-- season().snow is the season's own amount, 0 to 1, and nothing here changes it.
+--
+-- nil, never 0, for a day the file has no depth for: "not known" is not "bare". nil too when
+-- the season isn't the real calendar's - on the game's clock, or an MCM pin, the dice or a
+-- spell picked it - since a deep winter picked in July is not to be bare for July's snow.
+function snow_depth()
+    return cached("snow_depth", function()
+        if on_game_clock() then return nil end
+        local s = zzz_seasons_of_the_zone.season_now()
+        if not s or s.pinned or s.rolled or s.spell then return nil end
+        local ini = ini_file("season_weather.ltx")
+        local day = ini and day_hours(ini, "snow_depth", date_key(0))
+        return day and at_hour(day, game_hour()) or nil
     end)
 end
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Other mods can read the real snow depth.** `play.bat` fetches how deep the snow lies at your
+  weather place along with the temperature, and `sotz_api.snow_depth()` gives it by the hour. A
+  mod that draws lying snow can let it decide how much sticks. Nothing looks different without
+  one, and how often it snows doesn't change.
+
 ## 2.16.2 — 2026-12-30
 
 - **The Forecast page and the weather messages follow the sky you see.** On GAMMA's weather

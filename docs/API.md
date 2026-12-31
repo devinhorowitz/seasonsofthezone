@@ -128,6 +128,28 @@ The real forecast for tomorrow: its date, high and low, sky, and whether the low
 below zero. `nil` when the fetched forecast doesn't reach it, and with MCM's calendar on the
 game's clock, since the forecast is of the real date. There is no modeled tomorrow.
 
+## `snow_depth()`
+
+```lua
+local cm = sotz_api.snow_depth()   -- 3.0
+```
+
+How deep the snow lies at the place now, in centimeters, whatever unit MCM shows (since the
+version after 2.16.2). It is the real depth, from Open-Meteo like the temperature: the game's
+14:00 reads the real 14:00 of today, straight between one hour and the next. For a mod that
+draws lying snow, it says how much sticks. It has no say in whether it snows in the game.
+Open-Meteo gives whole centimeters, so expect steps, and ease toward a new depth. The game's
+day is shorter than the real one, so past midnight the same real day starts over: on a day it
+snowed there, the depth falls from the evening's to the morning's with no thaw.
+
+`0` is a reading: no snow lies there. `nil` means there is no depth to go by, so use the
+season instead (`season().snow`):
+
+- the file has none for today: no fetch yet, one from an earlier version, a forecast that has
+  run out, or a day Open-Meteo doesn't have all 24 hours of;
+- the season isn't the real calendar's: MCM's calendar is on the game's clock, or an MCM pin,
+  the dice or a spell picked the season.
+
 ## `climate(month, day)`
 
 ```lua
@@ -154,7 +176,7 @@ pin's when the player pinned one, the dice's when they rolled another season at 
 season is the dice's; it lasts until the next launch through `play.bat`, whatever the date.
 `calendar` is the calendar's own, as `calendar().season` gives it; `spell` is nil without
 one, and with a pin or a roll. `mix` is the blend of the days either side of a turn,
-summing to 1; `snow` how much snow the ground has, 0 to 1. A cold- or heat-driven mod
+summing to 1; `snow` how much snow the season has, 0 to 1. A cold- or heat-driven mod
 keys off `key`, `mix` or `snow` rather than the calendar. `date` is the day the seasons
 run on, and `clock` where it comes from: `"real"`, the real date, or `"game"`, the Zone's
 own date by the game's clock when MCM puts the calendar on it (2.1.0).
@@ -246,6 +268,16 @@ Open-Meteo doesn't have all 24 hours of has no line.
 ```ini
 [temperatures]
 2026-12-24   = 3.5, 3.6, 3.5, … 24 in all
+```
+
+## `[snow_depth]` in `season_weather.ltx`
+
+(Since the version after 2.16.2) The same for the snow lying there: a line for each day, with
+its depth at 00:00 to 23:00 in centimeters. `snow_depth()` reads today's.
+
+```ini
+[snow_depth]
+2027-01-10   = 1, 1, 2, … 24 in all
 ```
 
 ## `[hourly]` in `season_weather.ltx`

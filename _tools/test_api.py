@@ -13,6 +13,7 @@ import io
 import os
 import re
 import sys
+import tempfile
 
 from lua_runtime import LuaRuntime, NAME as LUA_NAME
 from test_strings import install
@@ -25,9 +26,10 @@ HOUR = 3600
 
 def build(hour=12.0, cycle="clear", month=None, day=15, standing=900,
           surge_left=4 * HOUR, psi_left=9 * HOUR, clock_ms=0, observed=None,
-          units=None, level_extra=None):
+          units=None, level_extra=None, before=None):
     """`level_extra` adds functions to `level` before the scripts load, as the engine's are
-    there when they do."""
+    there when they do. `before`, called with the runtime and its globals just then, puts in
+    a case's own files and options."""
     lua = LuaRuntime(unpack_returned_tuples=True)
     g = lua.globals()
 
@@ -115,6 +117,9 @@ def build(hour=12.0, cycle="clear", month=None, day=15, standing=900,
                 return real(fmt, t)
             end
         """ % (month, day))
+
+    if before:
+        before(lua, g)
 
     # X-Ray gives each file its own table and exposes it under the FILE's name.
     loader = lua.eval("""
@@ -645,6 +650,77 @@ def t_the_real_hours():
     return "-12 at noon by the real hours, above zero by the model; 23 hours aren't used"
 
 
+# a January day whose snow comes down and thaws, in whole centimeters as Open-Meteo gives them
+LYING = [0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 4, 4, 4, 3, 3, 2, 2, 1, 1, 1, 1, 1, 0, 0]
+
+
+def t_the_snow_that_lies():
+    """fetch_weather.py's [snow_depth]: centimeters at the game's hour of the real day. 0 is a
+    reading; nil is for a day without one, and for a season that isn't the real calendar's."""
+    line = ",".join("%g" % c for c in LYING)
+
+    def world(hour=12.0, depth=line, at=None, mcm=None, calendar=None, units=None, air=True):
+        """The scripts at `hour` on January 15: `depth` is the line of the day `at`, and
+        `calendar` season_calendar.ltx."""
+        day = _pinned(1, 15)
+        secs = {"weather": {"date": day, "high": "1.0", "low": "-6.0", "cycle": "snow",
+                            "place": "Chornobyl"}}
+        if air:
+            secs["forecast"] = {day: "1.0,-6.0,snow"}
+            secs["temperatures"] = {day: ",".join(["-2.0"] * 24)}
+        if depth is not None:
+            secs["snow_depth"] = {at or day: depth}
+
+        def before(lua, g):
+            g.ini_file = lambda name: lua.table_from({
+                "section_exist": lambda self, n: n in secs,
+                "line_exist": lambda self, n, k: k in secs.get(n, {}),
+                "r_float_ex": lambda self, n, k: (float(secs[n][k]) if k in secs.get(n, {})
+                                                  else None),
+                "r_string_ex": lambda self, n, k: secs.get(n, {}).get(k)})
+            vals = dict({"units": units} if units else {}, **(mcm or {}))
+            g.ui_mcm = lua.table_from({"get": lambda p: vals.get(str(p).split("/")[-1])})
+            path = os.path.join(d, "season_calendar.ltx")
+            if calendar:
+                io.open(path, "w", encoding="cp1251").write(calendar)
+            g.getFS = lambda: lua.table_from({
+                "exist": lambda self, alias, name: (bool(calendar)
+                                                    and name == "season_calendar.ltx"),
+                "update_path": lambda self, alias, name: path})
+        with tempfile.TemporaryDirectory() as d:
+            return build(hour=hour, month=1, before=before)[1]
+
+    def cm(**kw):
+        return world(**kw).sotz_api.snow_depth()
+    got = [cm(hour=float(h)) for h in range(24)]
+    assert got == LYING, got
+    assert abs(cm(hour=4.5) - 1.5) < 1e-9 and abs(cm(hour=2.25) - 0.25) < 1e-9, cm(hour=4.5)
+    # bare ground is a reading, and a unit of the temperature has no part in it
+    assert cm(depth=",".join(["0"] * 24)) == 0 and cm(units="fahrenheit") == 4
+    # not known: no section, another day's line, a line an hour short
+    unknown = {"no section": cm(depth=None), "yesterday's": cm(at=_pinned(1, 14)),
+               "23 hours": cm(depth=line.rsplit(",", 1)[0])}
+    assert set(unknown.values()) == {None}, unknown
+    # the depth stands without the air's hours, and the air without the depth
+    assert cm(air=False) == 4 and F(world(depth=None).sotz_api.temperature(), "now") == -2
+    both = world().sotz_api                 # one after the other, from one script's cache
+    assert F(both.temperature(), "now") == -2 and both.snow_depth() == 4, both.snow_depth()
+    # a season that isn't the real calendar's has no real depth, though the file does
+    day = _pinned(1, 15)
+    spell = "[spell]\nseason = summer\nname = Warm spell\nfirst = %s\nlast = %s\n" % (
+        _pinned(1, 1), _pinned(12, 31))          # %Y-%m-%d isn't pinned, so any day of it
+    roll = "[roll]\nseason = summer\ndraw = 5\nchance = 50\nday = %s\n" % day
+    for why, kw in (("pinned", {"mcm": {"mode": "winter_snow"}}), ("rolled", {"calendar": roll}),
+                    ("spell", {"calendar": spell}), ("game", {"mcm": {"clock": "game"}})):
+        g = world(**kw)
+        assert F(g.sotz_api.season(), why) or g.zzz_seasons_of_the_zone.clock_mode() == why, \
+            (why, "not set up")
+        assert g.sotz_api.snow_depth() is None, (why, g.sotz_api.snow_depth())
+    # and it leaves the season's own amount alone
+    assert F(world().sotz_api.season(), "snow") == F(world(depth=None).sotz_api.season(), "snow")
+    return "0 to 4 cm by the hour, 1.5 at half past; nil with no reading, a pin, dice or a spell"
+
+
 def t_bands_and_thaw():
     def at(hi, lo, hour):
         obs = {"high": hi, "low": lo, "cycle": "clear", "date": _pinned(1, 15),
@@ -761,6 +837,7 @@ CASES = [
     ("units convert", t_units_convert),
     ("a real day stands", t_sky_moves_a_modeled_day_only),
     ("the real hours", t_the_real_hours),
+    ("lying snow", t_the_snow_that_lies),
     ("bands and thaw", t_bands_and_thaw),
     ("alert hook", t_alert_hook),
 ]

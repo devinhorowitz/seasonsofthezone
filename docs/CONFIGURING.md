@@ -795,8 +795,8 @@ own.
 | `lon` | Longitude in degrees, -180 to 180, east positive. |
 
 At each launch `play.bat` asks [Open-Meteo](https://open-meteo.com/) for the day's high and
-low there and its temperature hour by hour, and the same for the 15 days after, sending the
-coordinates and nothing else. The game reads
+low there, its temperature hour by hour and how deep the snow lies, and the same for the 15
+days after, sending the coordinates and nothing else. The game reads
 each day from those while they last, so a launch from MO2, or without a connection, still
 has the real weather that far ahead. For a place other than Chornobyl, the first fetch
 also asks once for its last ten years of daily highs and lows, so the game can model any
