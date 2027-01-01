@@ -134,8 +134,8 @@ game's clock, since the forecast is of the real date. There is no modeled tomorr
 local cm = sotz_api.snow_depth()   -- 3.0
 ```
 
-How deep the snow lies at the place now, in centimeters, whatever unit MCM shows (since the
-version after 2.16.2). It is the real depth, from Open-Meteo like the temperature: the game's
+How deep the snow lies at the place now, in centimeters, whatever unit MCM shows (since
+2.17.0). It is the real depth, from Open-Meteo like the temperature: the game's
 14:00 reads the real 14:00 of today, straight between one hour and the next. For a mod that
 draws lying snow, it says how much sticks. It has no say in whether it snows in the game.
 Open-Meteo gives whole centimeters, so expect steps, and ease toward a new depth. The game's
@@ -272,7 +272,7 @@ Open-Meteo doesn't have all 24 hours of has no line.
 
 ## `[snow_depth]` in `season_weather.ltx`
 
-(Since the version after 2.16.2) The same for the snow lying there: a line for each day, with
+(Since 2.17.0) The same for the snow lying there: a line for each day, with
 its depth at 00:00 to 23:00 in centimeters. `snow_depth()` reads today's.
 
 ```ini

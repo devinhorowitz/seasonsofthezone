@@ -1,11 +1,14 @@
 # For Claude Code
 
-## To do: one old screenshot
+## To do: two old screenshots
 
-`docs/images/mcm-season-autumn.png` is from September 23, 2026. It lacks the grass slider and still
-says "from season table" and "untick". Next time a session takes screenshots in the game, retake it
-at 1400 x 753 under the same name, then take this section out. The other MCM and Forecast pictures
-are from 2.16.2.
+Next time a session takes screenshots in the game, retake these at 1400 x 753 under the same
+names, then take this section out. The other MCM and Forecast pictures are from 2.16.2.
+
+- `docs/images/mcm-season-autumn.png` is from September 23, 2026. It lacks the grass slider and
+  still says "from season table" and "untick".
+- `docs/images/mcm-main-layers.png` is from 2.16.2. It lacks the switch **Snow mods follow the
+  real snow**, under **Swap textures with the season**.
 
 ## To consider: the launcher tools in Rust
 

@@ -707,8 +707,7 @@ a miss. `status` and `--dry-run` give the chance and roll nothing.
 A deep winter can come without snow. Over the last ten, 2 cm or more lay at Chornobyl on about
 two days in three, and in the barest winter on one in six. With **Snow mods follow the real snow**
 on, on MCM's Main page, `play.bat` sets up the three winters by the snow that lies at your
-[weather place](#weather_place), and not by the date. It is in the version after 2.16.2, and off
-by default.
+[weather place](#weather_place), and not by the date. It is off by default.
 
 | The calendar has | Snow lies | No snow lies |
 |---|---|---|

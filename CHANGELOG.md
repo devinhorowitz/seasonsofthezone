@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.17.0 — 2026-12-31
 
 - **Other mods can read the real snow depth.** `play.bat` fetches how deep the snow lies at your
   weather place along with the temperature, and `sotz_api.snow_depth()` gives it by the hour. A

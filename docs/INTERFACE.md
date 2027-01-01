@@ -101,8 +101,7 @@ Below those are the four switches for what `play.bat` changes at launch, which c
 change mid-session. **Swap textures with the season** is the master switch for seasonal
 mods and texture sets: off, `play.bat` disables every seasonal mod and leaves texture sets
 as they are, and the seasonal atmosphere carries on. **Snow mods follow the real snow**,
-since the version after 2.16.2 and off by default, has deep winter's mods on while snow
-really lies and not by the date; see
+off by default, has deep winter's mods on while snow really lies and not by the date; see
 [CONFIGURING.md](CONFIGURING.md#the-real-snow). **Seasonal ambient sound** is the
 soundscape's. **Grass follows the season** thins the grass by each season page's share;
 off, the next launch gives you back the density set in the game's video options.
