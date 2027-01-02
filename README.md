@@ -270,7 +270,8 @@ MO2 has selected. Then follow [Install](#install), and start the setup from
 - **INVERNO:** ROMEO uses Atmospherics, so take the INVERNO made for it, `Project INVERNO.7z`,
   and let **Set up INVERNO...** in `configure.bat` unpack it
   ([how](#optional-seasonal-snowfall)). It leaves out the puddle header that crashes winter
-  loads with Glossy Puddles Overhaul, which ROMEO ships. The full
+  loads with Glossy Puddles Overhaul, which ROMEO ships. If you get dark, oily patches on the
+  snow, try **Parallax Water Level** at 0 in MCM, under **SSS Settings**, **Terrain**. The full
   [INVERNO 1.11](#inverno-111) needs Atmospherics off.
 - **Its ambient sound** comes from S.T.A.L.K.E.R. 2 - HoC - Ambience Sounds, which plays its
   insects by script. **Ambient sound follows the season** can't reach those, so uncheck it.
@@ -650,10 +651,14 @@ Overhaul, which ROMEO ships, has its own copy, and its terrain shader needs it. 
 wins over Glossy in MO2, as a mod you've just installed does, the terrain shader gets
 INVERNO's copy and fails to compile, and every winter load crashes. There is no crash
 message; the log's last lines read `undeclared identifier 'G_PUDDLES_TERRAIN_EDGE'`. Delete
-INVERNO's `settings_screenspace_PUDDLES.h`, which costs only its smaller winter puddles. To
-keep those, put Glossy's own copy in its place with `G_PUDDLES_GLOBAL_SIZE` set to `0.05f`.
-Keep INVERNO's `settings_screenspace_TERRAIN.h`: it sets the terrain parallax up for
-INVERNO's textures, and Glossy ships no copy of it.
+INVERNO's `settings_screenspace_PUDDLES.h`, so that Glossy's own copy is used. Keep INVERNO's
+`settings_screenspace_TERRAIN.h`: it sets the terrain parallax up for INVERNO's textures, and
+Glossy ships no copy of it.
+
+**Dark, oily patches on the snow** may be Glossy's puddles: v2.4 to v3.2 draw them in dry
+weather too. Try **Parallax Water Level** at 0 in MCM, under **SSS Settings**, **Terrain**, and
+put it back when the snow goes. It lowers the water on open ground; puddles on roads can stay.
+`G_PUDDLES_GLOBAL_SIZE` in Glossy's header has no effect on open ground.
 
 **Ice under your own feet.** This is for the ICE mod only: Screen Space Shaders' "04 - SSR
 Water - [ ICE VERSION ]" option from the table above, installed as a seasonal mod of its
